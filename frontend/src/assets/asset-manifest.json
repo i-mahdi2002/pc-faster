@@ -1,0 +1,513 @@
+{
+  "note": "Prototype assets. NOT taken from pcmod.ir (site unreachable from build sandbox). Replace with real product photography; admin panel will serve media from uploads.",
+  "assets": [
+    {
+      "file": "src/assets/images/gaming-systems/gs-blue-led.jpg",
+      "key": "gaming-systems/gs-blue-led.jpg",
+      "source": "Pexels",
+      "pexelsId": 33798627,
+      "url": "https://www.pexels.com/photo/33798627/",
+      "creator": "Alexandre P. Junior",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/gaming-systems/gs-rgb-desk.jpg",
+      "key": "gaming-systems/gs-rgb-desk.jpg",
+      "source": "Pexels",
+      "pexelsId": 30469971,
+      "url": "https://www.pexels.com/photo/30469971/",
+      "creator": "Atahan Demir",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/gaming-systems/gs-rgb-dark.jpg",
+      "key": "gaming-systems/gs-rgb-dark.jpg",
+      "source": "Pexels",
+      "pexelsId": 15109454,
+      "url": "https://www.pexels.com/photo/15109454/",
+      "creator": "Ivelin Donchev",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/gaming-systems/gs-rgb-closeup.jpg",
+      "key": "gaming-systems/gs-rgb-closeup.jpg",
+      "source": "Pexels",
+      "pexelsId": 39466026,
+      "url": "https://www.pexels.com/photo/39466026/",
+      "creator": "Lara Argento",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/gaming-systems/gs-nzxt.jpg",
+      "key": "gaming-systems/gs-nzxt.jpg",
+      "source": "Pexels",
+      "pexelsId": 424436,
+      "url": "https://www.pexels.com/photo/424436/",
+      "creator": "David Bares",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/gaming-systems/gs-led-fans.jpg",
+      "key": "gaming-systems/gs-led-fans.jpg",
+      "source": "Pexels",
+      "pexelsId": 6913135,
+      "url": "https://www.pexels.com/photo/6913135/",
+      "creator": "Nathan b Caldeira",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/gaming-systems/gs-dark-room.jpg",
+      "key": "gaming-systems/gs-dark-room.jpg",
+      "source": "Pexels",
+      "pexelsId": 30469967,
+      "url": "https://www.pexels.com/photo/30469967/",
+      "creator": "Atahan Demir",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/workstations/ws-editor.jpg",
+      "key": "workstations/ws-editor.jpg",
+      "source": "Pexels",
+      "pexelsId": 8100060,
+      "url": "https://www.pexels.com/photo/8100060/",
+      "creator": "Ron Lach",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/workstations/ws-video.jpg",
+      "key": "workstations/ws-video.jpg",
+      "source": "Pexels",
+      "pexelsId": 30229850,
+      "url": "https://www.pexels.com/photo/30229850/",
+      "creator": "Jakub Zerdzicki",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/workstations/ws-curved-edit.jpg",
+      "key": "workstations/ws-curved-edit.jpg",
+      "source": "Pexels",
+      "pexelsId": 24497392,
+      "url": "https://www.pexels.com/photo/24497392/",
+      "creator": "abdo alshreef",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/gallery/g-liquid.jpg",
+      "key": "gallery/g-liquid.jpg",
+      "source": "Pexels",
+      "pexelsId": 34552788,
+      "url": "https://www.pexels.com/photo/34552788/",
+      "creator": "Matheus Bertelli",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/gallery/g-cooling.jpg",
+      "key": "gallery/g-cooling.jpg",
+      "source": "Pexels",
+      "pexelsId": 38181602,
+      "url": "https://www.pexels.com/photo/38181602/",
+      "creator": "Muhammad Faheem Hayat",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/gallery/g-cooling-detail.jpg",
+      "key": "gallery/g-cooling-detail.jpg",
+      "source": "Pexels",
+      "pexelsId": 11047223,
+      "url": "https://www.pexels.com/photo/11047223/",
+      "creator": "Vlad Samoylik",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/gallery/g-custom-loop.jpg",
+      "key": "gallery/g-custom-loop.jpg",
+      "source": "Pexels",
+      "pexelsId": 2399840,
+      "url": "https://www.pexels.com/photo/2399840/",
+      "creator": "Yang-Rong Guo (洋榤 郭)",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/gallery/g-rgb-hw.jpg",
+      "key": "gallery/g-rgb-hw.jpg",
+      "source": "Pexels",
+      "pexelsId": 16062772,
+      "url": "https://www.pexels.com/photo/16062772/",
+      "creator": "Eathan Hood",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/gallery/g-glass.jpg",
+      "key": "gallery/g-glass.jpg",
+      "source": "Pexels",
+      "pexelsId": 7859348,
+      "url": "https://www.pexels.com/photo/7859348/",
+      "creator": "Ron Lach",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/gpu-1.jpg",
+      "key": "products/gpu-1.jpg",
+      "source": "Pexels",
+      "pexelsId": 6704945,
+      "url": "https://www.pexels.com/photo/6704945/",
+      "creator": "Sergei Starostin",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/gpu-2.jpg",
+      "key": "products/gpu-2.jpg",
+      "source": "Pexels",
+      "pexelsId": 6704936,
+      "url": "https://www.pexels.com/photo/6704936/",
+      "creator": "Sergei Starostin",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/gpu-3.jpg",
+      "key": "products/gpu-3.jpg",
+      "source": "Pexels",
+      "pexelsId": 28743215,
+      "url": "https://www.pexels.com/photo/28743215/",
+      "creator": "Andrey Matveev",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/gpu-4.jpg",
+      "key": "products/gpu-4.jpg",
+      "source": "Pexels",
+      "pexelsId": 34552796,
+      "url": "https://www.pexels.com/photo/34552796/",
+      "creator": "Matheus Bertelli",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/gpu-5.jpg",
+      "key": "products/gpu-5.jpg",
+      "source": "Pexels",
+      "pexelsId": 18338417,
+      "url": "https://www.pexels.com/photo/18338417/",
+      "creator": "Andrey Matveev",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/gpu-6.jpg",
+      "key": "products/gpu-6.jpg",
+      "source": "Pexels",
+      "pexelsId": 8622912,
+      "url": "https://www.pexels.com/photo/8622912/",
+      "creator": "Nana Dua",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/cpu-ryzen.jpg",
+      "key": "products/cpu-ryzen.jpg",
+      "source": "Pexels",
+      "pexelsId": 32300577,
+      "url": "https://www.pexels.com/photo/32300577/",
+      "creator": "Andrey Matveev",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/cpu-chip.jpg",
+      "key": "products/cpu-chip.jpg",
+      "source": "Pexels",
+      "pexelsId": 11272008,
+      "url": "https://www.pexels.com/photo/11272008/",
+      "creator": "Rogeer Marques",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/mb-ryzen.jpg",
+      "key": "products/mb-ryzen.jpg",
+      "source": "Pexels",
+      "pexelsId": 30083229,
+      "url": "https://www.pexels.com/photo/30083229/",
+      "creator": "Atahan Demir",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/mb-intel.jpg",
+      "key": "products/mb-intel.jpg",
+      "source": "Pexels",
+      "pexelsId": 1432673,
+      "url": "https://www.pexels.com/photo/1432673/",
+      "creator": "Pok Rie",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/ram-1.jpg",
+      "key": "products/ram-1.jpg",
+      "source": "Pexels",
+      "pexelsId": 34338596,
+      "url": "https://www.pexels.com/photo/34338596/",
+      "creator": "Andrey Matveev",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/ram-2.jpg",
+      "key": "products/ram-2.jpg",
+      "source": "Pexels",
+      "pexelsId": 31993524,
+      "url": "https://www.pexels.com/photo/31993524/",
+      "creator": "Andrey Matveev",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/ssd-1.jpg",
+      "key": "products/ssd-1.jpg",
+      "source": "Pexels",
+      "pexelsId": 28666524,
+      "url": "https://www.pexels.com/photo/28666524/",
+      "creator": "Andrey Matveev",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/ssd-2.jpg",
+      "key": "products/ssd-2.jpg",
+      "source": "Pexels",
+      "pexelsId": 5222605,
+      "url": "https://www.pexels.com/photo/5222605/",
+      "creator": "Andrey Matveev",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/products/cooler-1.jpg",
+      "key": "products/cooler-1.jpg",
+      "source": "Pexels",
+      "pexelsId": 32991895,
+      "url": "https://www.pexels.com/photo/32991895/",
+      "creator": "Andrey Matveev",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/monitors/mon-curved-rgb.jpg",
+      "key": "monitors/mon-curved-rgb.jpg",
+      "source": "Pexels",
+      "pexelsId": 7858742,
+      "url": "https://www.pexels.com/photo/7858742/",
+      "creator": "Ron Lach",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/monitors/mon-headset.jpg",
+      "key": "monitors/mon-headset.jpg",
+      "source": "Pexels",
+      "pexelsId": 28993053,
+      "url": "https://www.pexels.com/photo/28993053/",
+      "creator": "Matheus Bertelli",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/monitors/mon-home.jpg",
+      "key": "monitors/mon-home.jpg",
+      "source": "Pexels",
+      "pexelsId": 27559482,
+      "url": "https://www.pexels.com/photo/27559482/",
+      "creator": "minhphuc .workspace",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/monitors/mon-edit.jpg",
+      "key": "monitors/mon-edit.jpg",
+      "source": "Pexels",
+      "pexelsId": 24497392,
+      "url": "https://www.pexels.com/photo/24497392/",
+      "creator": "abdo alshreef",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/monitors/mon-racing.jpg",
+      "key": "monitors/mon-racing.jpg",
+      "source": "Pexels",
+      "pexelsId": 18966445,
+      "url": "https://www.pexels.com/photo/18966445/",
+      "creator": "Matheus Bertelli",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/monitors/mon-multi.jpg",
+      "key": "monitors/mon-multi.jpg",
+      "source": "Pexels",
+      "pexelsId": 7915357,
+      "url": "https://www.pexels.com/photo/7915357/",
+      "creator": "RDNE Stock project",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/accessories/kb-purple.jpg",
+      "key": "accessories/kb-purple.jpg",
+      "source": "Pexels",
+      "pexelsId": 7862496,
+      "url": "https://www.pexels.com/photo/7862496/",
+      "creator": "Alena Darmel",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/accessories/kb-black.jpg",
+      "key": "accessories/kb-black.jpg",
+      "source": "Pexels",
+      "pexelsId": 17895080,
+      "url": "https://www.pexels.com/photo/17895080/",
+      "creator": "Isabella Mendes",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/accessories/kb-rgb.jpg",
+      "key": "accessories/kb-rgb.jpg",
+      "source": "Pexels",
+      "pexelsId": 5380584,
+      "url": "https://www.pexels.com/photo/5380584/",
+      "creator": "Tima Miroshnichenko",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/accessories/mouse-acer.jpg",
+      "key": "accessories/mouse-acer.jpg",
+      "source": "Pexels",
+      "pexelsId": 19012035,
+      "url": "https://www.pexels.com/photo/19012035/",
+      "creator": "Matheus Bertelli",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/accessories/mouse-rgb.jpg",
+      "key": "accessories/mouse-rgb.jpg",
+      "source": "Pexels",
+      "pexelsId": 34704932,
+      "url": "https://www.pexels.com/photo/34704932/",
+      "creator": "Jibin Yesudasan",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/accessories/headset-white.jpg",
+      "key": "accessories/headset-white.jpg",
+      "source": "Pexels",
+      "pexelsId": 28993064,
+      "url": "https://www.pexels.com/photo/28993064/",
+      "creator": "Matheus Bertelli",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/accessories/mouse-headphones.jpg",
+      "key": "accessories/mouse-headphones.jpg",
+      "source": "Pexels",
+      "pexelsId": 22679827,
+      "url": "https://www.pexels.com/photo/22679827/",
+      "creator": "Rayn",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/accessories/mic-1.jpg",
+      "key": "accessories/mic-1.jpg",
+      "source": "Pexels",
+      "pexelsId": 8476438,
+      "url": "https://www.pexels.com/photo/8476438/",
+      "creator": "FOX",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/accessories/mic-2.jpg",
+      "key": "accessories/mic-2.jpg",
+      "source": "Pexels",
+      "pexelsId": 8476437,
+      "url": "https://www.pexels.com/photo/8476437/",
+      "creator": "FOX",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/accessories/mousepad.jpg",
+      "key": "accessories/mousepad.jpg",
+      "source": "Pexels",
+      "pexelsId": 7915503,
+      "url": "https://www.pexels.com/photo/7915503/",
+      "creator": "RDNE Stock project",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/services/sv-assembly.jpg",
+      "key": "services/sv-assembly.jpg",
+      "source": "Pexels",
+      "pexelsId": 9242895,
+      "url": "https://www.pexels.com/photo/9242895/",
+      "creator": "Mikhail Nilov",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/services/sv-cpu.jpg",
+      "key": "services/sv-cpu.jpg",
+      "source": "Pexels",
+      "pexelsId": 7596370,
+      "url": "https://www.pexels.com/photo/7596370/",
+      "creator": "IT services EU",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/services/sv-motherboard.jpg",
+      "key": "services/sv-motherboard.jpg",
+      "source": "Pexels",
+      "pexelsId": 9242899,
+      "url": "https://www.pexels.com/photo/9242899/",
+      "creator": "Mikhail Nilov",
+      "license": "Pexels License (free to use, attribution appreciated)",
+      "usage": "stock photo standing in for real product/build photography"
+    },
+    {
+      "file": "src/assets/images/logo/logo.svg",
+      "key": "logo/logo.svg",
+      "source": "Original",
+      "creator": "PC FASTER (created for this project)",
+      "license": "Project-owned",
+      "usage": "site logo (placeholder wordmark)"
+    }
+  ]
+}

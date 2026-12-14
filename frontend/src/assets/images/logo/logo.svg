@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 56" width="250" height="56" fill="none">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#783BFF"/><stop offset="1" stop-color="#C04DFF"/></linearGradient>
+  </defs>
+  <rect x="2" y="6" width="44" height="44" rx="11" fill="url(#g)"/>
+  <path d="M16 14h9v5h-9zM16 37h9v5h-9z" fill="#fff" opacity=".35"/>
+  <path d="M28.5 12 16 31h8.5L21.5 44 36 24.5h-9.2z" fill="#fff"/>
+  <text x="58" y="30" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="25" letter-spacing="1" fill="#F4EEFF">PC <tspan fill="#C04DFF">FASTER</tspan></text>
+  <text x="59" y="46" font-family="Arial, Helvetica, sans-serif" font-size="10" letter-spacing="3.2" fill="#A99BBE">PCFASTER.IR</text>
+</svg>
