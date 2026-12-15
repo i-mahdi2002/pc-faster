@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, Heart, GitCompareArrows, ShoppingCart, ShieldCheck, Truck, Headset, Minus, Plus, Share2, Store, BadgeCheck, CreditCard, PackageCheck, ChevronDown, Info, MessageCircle, ClipboardList, RotateCcw } from "lucide-react";
+import { ChevronLeft, Heart, GitCompareArrows, ShoppingCart, ShieldCheck, Truck, Headset, Minus, Plus, Share2, CreditCard, ChevronDown, Info, MessageCircle, ClipboardList, RotateCcw } from "lucide-react";
 import { dataProvider } from "@/data";
 import { Link, useRoute } from "@/lib/router";
 import { useStore } from "@/lib/store";
@@ -105,7 +105,7 @@ export function ProductPage() {
               <button type="button" onClick={() => setZoom(true)} aria-label="بزرگ‌نمایی تصویر محصول" className="flex h-full w-full cursor-zoom-in items-center justify-center">
                 <Img src={images[active] ?? p.image} alt={p.name} eager className={cn("max-h-[430px] w-full object-contain", out && "opacity-55 grayscale")}/>
               </button>
-              {!!p.discountPercent && <span className="absolute right-3 top-3 rounded-lg bg-rose-500 px-2.5 py-1 text-xs font-black text-white">{faNum(p.discountPercent)}٪ تخفیف</span>}
+              {!!p.discountPercent && <span className="discount-badge absolute right-3 top-3 rounded-lg px-2.5 py-1 text-xs font-black text-white">{faNum(p.discountPercent)}٪ تخفیف</span>}
               {p.tags.includes("new") && <span className="absolute bottom-3 right-3 rounded-lg bg-accent/10 px-2.5 py-1 text-[10px] font-bold text-accent2">محصول جدید</span>}
             </div>
           </div>
@@ -131,10 +131,6 @@ export function ProductPage() {
             </div>
           </div>
           <button type="button" onClick={() => scrollToDetails("specs")} className="product-outline-btn mt-4 flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-xs font-bold"><span>مشاهده همه ویژگی‌ها و مشخصات فنی</span><ChevronDown size={16}/></button>
-          {p.variants?.length ? <div className="mt-5 border-t border-paperline pt-4"><div className="mb-3 flex items-center justify-between"><b className="text-xs">{p.variants[0].kind === "color" ? "انتخاب رنگ" : "انتخاب مدل"}</b><span className="text-[10px] text-ink2">{selectedVariant?.label}</span></div><div className="flex flex-wrap gap-2">{p.variants.map((v) => <button key={v.id} type="button" disabled={v.availability === "out-of-stock"} onClick={() => { setVariantId(v.id); setQty(1); }} aria-pressed={selectedVariant?.id === v.id} className={cn("rounded-xl border px-3 py-2 text-xs font-bold transition", selectedVariant?.id === v.id ? "border-accent bg-accent/10 text-accent2" : "product-outline-btn", v.availability === "out-of-stock" && "opacity-40 line-through")}>
-            <span className="inline-flex items-center gap-2">{v.color && <i className="h-3.5 w-3.5 rounded-full border border-black/15" style={{ backgroundColor: v.color }} />}{v.label}</span>{v.priceDelta !== 0 && <small className="mr-2 block pt-1 font-normal text-ink2">{v.priceDelta > 0 ? "+" : "−"}{faNum(Math.abs(v.priceDelta))} تومان</small>}
-          </button>)}</div></div> : null}
-          {p.warranties?.length ? <div className="mt-4 border-t border-paperline pt-4"><b className="mb-3 block text-xs">انتخاب گارانتی</b><div className="grid gap-2">{p.warranties.map((w) => <button key={w.id} type="button" onClick={() => setWarrantyId(w.id)} aria-pressed={selectedWarranty?.id === w.id} className={cn("flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-right text-xs", selectedWarranty?.id === w.id ? "border-accent bg-accent/10" : "product-outline-btn")}><span><b>{w.label}</b>{w.note && <small className="mt-1 block text-ink2">{w.note}</small>}</span><span className="shrink-0 font-bold">{w.priceDelta ? `+${faNum(w.priceDelta)} تومان` : "بدون هزینه اضافه"}</span></button>)}</div></div> : null}
           <div className="mt-5 space-y-3 border-t border-paperline pt-4 text-xs">
             <div className="flex items-center gap-2"><ShieldCheck size={17} className="shrink-0 text-emerald-500"/><span>ضمانت اصالت و سلامت فیزیکی کالا</span></div>
             <div className="flex items-center gap-2"><Truck size={17} className="shrink-0 text-emerald-500"/><span>ارسال ایمن و قابل پیگیری</span></div>
@@ -142,22 +138,19 @@ export function ProductPage() {
           </div>
         </section>
 
-        {/* Seller and buy box */}
+        {/* Direct PC FASTER purchase box — no multi-seller marketplace UI. */}
         <aside className="product-buybox order-3 h-fit p-4 md:p-5 xl:sticky xl:top-24">
-          <div className="mb-4 flex items-center justify-between border-b border-paperline pb-3"><b className="text-sm">فروشنده</b><span className="text-[10px] text-ink2">فروشگاه تخصصی</span></div>
-          <div className="flex items-center gap-3">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent2"><Store size={21}/></div>
-            <div className="min-w-0 flex-1"><b className="block text-xs">فروشگاه PC FASTER</b><p className="mt-1 text-[10px] text-ink2">فروشنده مستقیم</p></div>
-            <BadgeCheck size={19} className="shrink-0 text-emerald-500"/>
-          </div>
+          <div className="mb-4 border-b border-paperline pb-3"><b className="text-sm">خرید مستقیم از PC FASTER</b><p className="mt-1 text-[10px] text-ink2">انتخاب مشخصات و افزودن به سبد خرید</p></div>
+          {p.variants?.length ? <div className="mb-4 border-b border-paperline pb-4"><div className="mb-3 flex items-center justify-between"><b className="text-xs">{p.variants[0].kind === "color" ? "انتخاب رنگ" : "انتخاب مدل"}</b><span className="text-[10px] text-ink2">{selectedVariant?.label}</span></div><div className="flex flex-wrap gap-2">{p.variants.map((v) => <button key={v.id} type="button" disabled={v.availability === "out-of-stock"} onClick={() => { setVariantId(v.id); setQty(1); }} aria-pressed={selectedVariant?.id === v.id} className={cn("rounded-xl border px-3 py-2 text-xs font-bold transition", selectedVariant?.id === v.id ? "border-accent bg-accent/10 text-accent2" : "product-outline-btn", v.availability === "out-of-stock" && "opacity-40 line-through")}><span className="inline-flex items-center gap-2">{v.color && <i className="h-3.5 w-3.5 rounded-full border border-black/15" style={{ backgroundColor: v.color }} />}{v.label}</span>{v.priceDelta !== 0 && <small className="mr-2 block pt-1 font-normal text-ink2">{v.priceDelta > 0 ? "+" : "−"}{faNum(Math.abs(v.priceDelta))} تومان</small>}</button>)}</div></div> : null}
+          {p.warranties?.length ? <div className="mb-4 border-b border-paperline pb-4"><b className="mb-3 block text-xs">انتخاب گارانتی</b><div className="grid gap-2">{p.warranties.map((w) => <button key={w.id} type="button" onClick={() => setWarrantyId(w.id)} aria-pressed={selectedWarranty?.id === w.id} className={cn("flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-right text-xs", selectedWarranty?.id === w.id ? "border-accent bg-accent/10" : "product-outline-btn")}><span><b>{w.label}</b>{w.note && <small className="mt-1 block text-ink2">{w.note}</small>}</span><span className="shrink-0 font-bold">{w.priceDelta ? `+${faNum(w.priceDelta)} تومان` : "بدون هزینه اضافه"}</span></button>)}</div></div> : null}
           <div className="mt-4 space-y-3 border-y border-paperline py-4 text-[11px]">
             <div className="flex items-center justify-between"><span className="text-ink2">وضعیت کالا</span><b className={stockClass}>{availabilityLabel[effectiveAvailability]}</b></div>
             <div className="flex items-center gap-2 text-ink2"><ShieldCheck size={15} className="text-emerald-500"/> ضمانت اصالت و سلامت کالا</div>
             <div className="flex items-center gap-2 text-ink2"><Truck size={15} className="text-emerald-500"/> ارسال ایمن و قابل پیگیری</div>
-            <div className="flex items-center gap-2 text-ink2"><PackageCheck size={15} className="text-emerald-500"/> بسته‌بندی مناسب قطعات حساس</div>{selectedVariant?.sku && <div className="flex items-center justify-between text-ink2"><span>شناسه تنوع</span><b dir="ltr">{selectedVariant.sku}</b></div>}{selectedWarranty && <div className="flex items-center gap-2 text-ink2"><ShieldCheck size={15} className="text-accent2"/> {selectedWarranty.label}</div>}
+            <div className="flex items-center gap-2 text-ink2"><Truck size={15} className="text-emerald-500"/> ارسال مستقیم از PC FASTER</div>{selectedVariant?.sku && <div className="flex items-center justify-between text-ink2"><span>شناسه تنوع</span><b dir="ltr">{selectedVariant.sku}</b></div>}{selectedWarranty && <div className="flex items-center gap-2 text-ink2"><ShieldCheck size={15} className="text-accent2"/> {selectedWarranty.label}</div>}
           </div>
           <div className="mt-4">
-            {!!p.discountPercent && <div className="mb-2 flex items-center justify-between text-[11px]"><span className="text-ink2 line-through">{money(undiscounted)}</span><span className="rounded-md bg-rose-500 px-2 py-1 font-bold text-white">{faNum(p.discountPercent)}٪ تخفیف</span></div>}
+            {!!p.discountPercent && <div className="mb-2 flex items-center justify-between text-[11px]"><span className="text-ink2 line-through">{money(undiscounted)}</span><span className="discount-badge rounded-md px-2 py-1 font-bold text-white">{faNum(p.discountPercent)}٪ تخفیف</span></div>}
             <div className="flex items-end justify-between gap-2"><span className="text-xs text-ink2">قیمت واحد</span><div className="text-left"><b className="text-xl font-black tabular-nums">{out ? "ناموجود" : faNum(price)}</b>{!out && <span className="mr-1 text-[10px] text-ink2">{currency}</span>}</div></div>
           </div>
           <div className="mt-4 flex items-center justify-between rounded-xl border border-paperline p-2.5">

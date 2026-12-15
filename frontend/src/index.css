@@ -299,3 +299,25 @@ option { background: var(--color-surface); color: var(--color-text); }
 .commerce-light-page .catalog-card a:not(.commerce-cta),
 .commerce-light-page .catalog-card .product-name { color: #171717; }
 .commerce-light-page .catalog-card a:not(.commerce-cta):hover { color: #2877d5; }
+
+
+/* Shared white product cards and width-aware purchase actions. */
+.product-card { container-type: inline-size; container-name: product-card; background: #fff !important; color: #252431 !important; }
+.product-card .text-text, .product-card .text-ink { color: #252431 !important; }
+.product-card .text-muted, .product-card .text-ink2 { color: #666575 !important; }
+.product-card-add { min-width: 40px; min-height: 40px; }
+.product-card-add-label { white-space: nowrap; }
+@container product-card (max-width: 270px) {
+  .product-card-add { width: 40px; height: 40px; min-width: 40px; padding: 0; justify-self: center; gap: 0; }
+  .product-card-add-label { display: none; }
+}
+.discount-badge { background: #ef4056 !important; color: #fff !important; }
+
+/* Dual price slider: large thumb hit targets, smooth native pointer/touch dragging. */
+.price-range-wrap { touch-action: pan-y; user-select: none; }
+.price-range-wrap input[type="range"] { touch-action: pan-y; }
+.price-range-wrap input[type="range"]::-webkit-slider-thumb { width: 21px; height: 21px; border: 3px solid #fff; background: #ef4056; box-shadow: 0 1px 5px #0003, 0 0 0 1px #ef4056; cursor: grab; }
+.price-range-wrap input[type="range"]::-moz-range-thumb { width: 17px; height: 17px; border: 3px solid #fff; background: #ef4056; box-shadow: 0 1px 5px #0003, 0 0 0 1px #ef4056; cursor: grab; }
+.price-range-wrap input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: scale(1.08); }
+.price-range-wrap input[type="range"]:active::-moz-range-thumb { cursor: grabbing; transform: scale(1.08); }
+.price-range-fill { background: #ef4056 !important; }

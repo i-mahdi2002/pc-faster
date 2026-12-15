@@ -37,7 +37,7 @@ export function CustomBuilds({ section, products }: { section: HomepageSection; 
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/50 to-transparent" />
               <div className="absolute right-4 top-4 flex gap-2">
                 {p.edition && <span className="rounded-full border border-accent2/60 bg-bg/70 px-3 py-1 text-[11px] font-extrabold text-highlight backdrop-blur" dir="ltr">{p.edition}</span>}
-                {!!p.discountPercent && <span className="rounded-full grad-accent px-2.5 py-1 text-[11px] font-extrabold">{faNum(p.discountPercent)}٪ تخفیف</span>}
+                {!!p.discountPercent && <span className="discount-badge rounded-full px-2.5 py-1 text-[11px] font-extrabold text-white">{faNum(p.discountPercent)}٪ تخفیف</span>}
               </div>
               <div className="absolute left-4 top-4 flex flex-col gap-2">
                 <button aria-label="علاقه‌مندی" onClick={() => toggleWishlist(p.id)} className={cn("flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur", wishlist.includes(p.id) ? "border-accent bg-accent" : "border-white/25 bg-bg/60")}><Heart size={16} /></button>

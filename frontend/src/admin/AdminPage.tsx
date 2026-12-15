@@ -1,62 +1,388 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { adminApi, type BackendUser, type CategoryRecord, type ProductRecord } from "@/lib/api/client";
-import { ShieldCheck, Package, FolderTree, Settings, LogOut, RefreshCw, Plus, Search, Pencil, Archive, X, LoaderCircle, AlertCircle, LayoutDashboard } from "lucide-react";
+import {
+  Activity, AlertCircle, Archive, Boxes, Check, ChevronDown, ChevronLeft, ChevronRight,
+  CircleHelp, Cpu, FolderTree, Gauge, LayoutDashboard, LifeBuoy, LoaderCircle, LogOut,
+  Menu, Moon, Package, PanelRightClose, PanelRightOpen, Pencil, Plus,
+  RefreshCw, Search, Settings, ShieldCheck, SlidersHorizontal, Sun, Tag, X, Zap,
+  ShoppingCart, Users, MessageSquare, FileBarChart, Monitor, LockKeyhole, Database,
+} from "lucide-react";
+import {
+  adminApi, ApiError, type BackendUser, type CategoryRecord, type Paginated, type ProductRecord,
+} from "@/lib/api/client";
 import "./admin.css";
 
-type Section = "overview" | "products" | "categories" | "settings";
-const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
-const money = (n: number) => `${fa(n)} تومان`;
-const flatten = (items: CategoryRecord[]): CategoryRecord[] => items.flatMap(item => [item, ...flatten(item.children || [])]);
-const inputClass = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15";
+type Section = "overview" | "products" | "categories" | "settings" | "orders" | "inventory" | "customers" | "reviews" | "discounts" | "content" | "analytics" | "admins";
+type Notice = { kind: "success" | "error" | "info"; text: string };
+type Preferences = { theme: "light" | "dark" | "system"; font_scale: "normal" | "large" | "largest"; density: "comfortable" | "compact"; accent: string; sidebar: "expanded" | "collapsed"; widgets: string[] };
+
+const DEFAULT_PREFS: Preferences = { theme: "light", font_scale: "large", density: "comfortable", accent: "#8b70f4", sidebar: "expanded", widgets: ["catalog", "categories"] };
+const fa = (value: number) => new Intl.NumberFormat("fa-IR").format(value);
+const toman = (value: number | null | undefined) => `${fa(Number(value || 0))} تومان`;
+const flatten = (items: CategoryRecord[], depth = 0): Array<{ item: CategoryRecord; depth: number }> => items.flatMap(item => [{ item, depth }, ...flatten(item.children || [], depth + 1)]);
+const getDescendantIds = (node: CategoryRecord): number[] => [node.id, ...(node.children || []).flatMap(getDescendantIds)];
+const isAdmin = (user: BackendUser) => user.roles.some(role => ["super-admin", "catalog-manager", "order-manager"].includes(role.slug));
+const canManageCatalog = (user: BackendUser) => user.roles.some(role => ["super-admin", "catalog-manager"].includes(role.slug));
+const canManageSettings = (user: BackendUser) => user.roles.some(role => role.slug === "super-admin");
+const statusLabel = (status: ProductRecord["status"]) => ({ active: "فعال", draft: "پیش‌نویس", archived: "بایگانی‌شده" })[status];
+const statusTone = (status: ProductRecord["status"]) => status === "active" ? "success" : status === "draft" ? "warning" : "danger";
+const inputClass = "admin-field";
+
+const NAV_GROUPS = [
+  { title: "مدیریت فروشگاه", items: [
+    ["overview", "نمای کلی", LayoutDashboard, true], ["orders", "سفارش‌ها", ShoppingCart, false],
+    ["products", "محصولات", Package, true], ["categories", "دسته‌بندی‌ها", FolderTree, true],
+    ["inventory", "انبار و موجودی", Boxes, false], ["customers", "مشتریان", Users, false],
+  ] },
+  { title: "رشد و ارتباط", items: [
+    ["reviews", "دیدگاه‌ها و پرسش‌ها", MessageSquare, false], ["discounts", "تخفیف‌ها و کدها", Tag, false],
+    ["content", "محتوا و بنرها", Monitor, false], ["analytics", "گزارش‌ها و تحلیل", FileBarChart, false],
+  ] },
+  { title: "سیستم", items: [["admins", "مدیران و دسترسی‌ها", ShieldCheck, false], ["settings", "تنظیمات پنل", Settings, true]] },
+] as const;
 
 function Login({ onLogin }: { onLogin: (user: BackendUser) => void }) {
-  const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
-  const submit = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setError(""); try { const result = await adminApi.login(email.trim(), password); onLogin(result.user); } catch (e) { setError(e instanceof Error ? e.message : "ورود ناموفق بود."); } finally { setBusy(false); } };
-  return <div dir="rtl" className="grid min-h-screen place-items-center bg-slate-950 p-4"><form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-white/10 bg-slate-900 p-7 text-white shadow-2xl"><div className="mb-7 flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-600"><ShieldCheck/></div><div><b className="text-xl">PC FASTER</b><p className="text-xs text-slate-400">ورود امن به پنل مدیریت</p></div></div><h1 className="text-2xl font-black">مدیریت فروشگاه</h1><p className="mt-2 text-sm leading-7 text-slate-400">با حساب مدیر ثبت‌شده در سامانه وارد شوید.</p><label className="mt-6 block text-sm">ایمیل<input className={`${inputClass} mt-2`} type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} dir="ltr"/></label><label className="mt-4 block text-sm">رمز عبور<input className={`${inputClass} mt-2`} type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} dir="ltr"/></label>{error&&<p role="alert" className="mt-4 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}<button disabled={busy} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 py-3 font-bold hover:bg-violet-500 disabled:opacity-60">{busy&&<LoaderCircle className="animate-spin" size={17}/>}ورود با حساب مدیر</button><p className="mt-5 text-xs leading-6 text-slate-500">احراز هویت با نشست Laravel Sanctum انجام می‌شود. هیچ رمز یا توکنی در LocalStorage ذخیره نمی‌شود.</p></form></div>;
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async (event: FormEvent) => {
+    event.preventDefault(); setBusy(true); setError("");
+    try { const result = await adminApi.login(email.trim(), password); onLogin(result.user); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "ورود ناموفق بود."); }
+    finally { setBusy(false); }
+  };
+  return <div dir="rtl" className="admin-login-shell">
+    <form onSubmit={submit} className="admin-login-card">
+      <div className="admin-login-brand"><span><Zap size={23} fill="currentColor"/></span><div><b>PC FASTER</b><small>مدیریت هوشمند فروشگاه</small></div></div>
+      <div className="admin-login-kicker"><ShieldCheck size={15}/> دسترسی امن مدیران</div>
+      <h1>ورود به پنل مدیریت</h1>
+      <p>با حساب مدیریتی تعریف‌شده در سامانه وارد شوید. دسترسی هر بخش توسط مجوزهای Laravel بررسی می‌شود.</p>
+      <label>ایمیل سازمانی<input className={inputClass} type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} dir="ltr" placeholder="admin@example.com"/></label>
+      <label>رمز عبور<input className={inputClass} type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} dir="ltr" placeholder="••••••••••••"/></label>
+      {error && <div className="admin-inline-error" role="alert"><AlertCircle size={16}/>{error}</div>}
+      <button className="admin-btn primary admin-login-submit" disabled={busy}>{busy ? <LoaderCircle className="spin" size={17}/> : <LockKeyhole size={17}/>} ورود امن</button>
+      <div className="admin-login-security"><ShieldCheck size={15}/> نشست امن Sanctum · کوکی HttpOnly · محافظت CSRF</div>
+    </form>
+  </div>;
 }
 
 export function AdminPage() {
-  const [user,setUser] = useState<BackendUser|null>(null); const [checking,setChecking] = useState(true); const [section,setSection] = useState<Section>("overview"); const [error,setError] = useState("");
-  useEffect(()=>{let alive=true; adminApi.me().then(r=>{if(alive)setUser(r.user)}).catch(()=>{if(alive)setUser(null)}).finally(()=>{if(alive)setChecking(false)});return()=>{alive=false}},[]);
-  const signOut = async()=>{try{await adminApi.logout()}catch{/* Session may already have expired. */}setUser(null)};
-  if(checking) return <div dir="rtl" className="grid min-h-screen place-items-center bg-slate-950 text-white"><LoaderCircle className="animate-spin"/> <span className="mt-3">در حال بررسی نشست مدیر…</span></div>;
-  if(!user) return <Login onLogin={u=>{setUser(u);setError("")}}/>;
-  const hasAdminRole = user.roles?.some(role => ["super-admin", "catalog-manager", "order-manager"].includes(role.slug)) ?? false;
-  if(!hasAdminRole) return <div dir="rtl" className="grid min-h-screen place-items-center bg-slate-950 p-5 text-white"><div className="max-w-lg rounded-2xl bg-slate-900 p-8 text-center"><ShieldCheck className="mx-auto text-amber-400" size={42}/><h1 className="mt-4 text-xl font-black">دسترسی مدیریتی تعریف نشده است</h1><p className="mt-3 text-sm leading-7 text-slate-400">حساب واردشده هیچ‌یک از نقش‌های مدیریتی تعریف‌شده در Seeder فعلی Laravel را ندارد. برای دسترسی، مدیر سامانه باید نقش مدیریتی و مجوز مناسب را در بک‌اند اختصاص دهد.</p><button onClick={signOut} className="mt-5 rounded-xl bg-violet-600 px-5 py-2.5">خروج</button></div></div>;
-  return <AdminWorkspace user={user} section={section} setSection={setSection} onLogout={signOut} globalError={error} setGlobalError={setError}/>;
+  const [user, setUser] = useState<BackendUser | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [sessionError, setSessionError] = useState("");
+  useEffect(() => {
+    let alive = true;
+    adminApi.me().then(result => { if (alive) setUser(result.user); })
+      .catch(cause => {
+        if (!alive) return;
+        if (cause instanceof ApiError && cause.status === 401) setUser(null);
+        else setSessionError(cause instanceof Error ? cause.message : "ارتباط با سرور برقرار نشد.");
+      }).finally(() => { if (alive) setChecking(false); });
+    return () => { alive = false; };
+  }, []);
+  const retrySession = () => { setChecking(true); setSessionError(""); adminApi.me().then(result => setUser(result.user)).catch(cause => { if (cause instanceof ApiError && cause.status === 401) setUser(null); else setSessionError(cause instanceof Error ? cause.message : "خطای ارتباط با سرور"); }).finally(() => setChecking(false)); };
+  const logout = async () => {
+    try { await adminApi.logout(); setUser(null); }
+    catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) { setUser(null); return; }
+      window.alert(cause instanceof Error ? `خروج از نشست سرور کامل نشد: ${cause.message}` : "خروج از نشست سرور کامل نشد.");
+    }
+  };
+  if (checking) return <div dir="rtl" className="admin-loading-screen"><LoaderCircle className="spin" size={28}/><b>در حال بررسی نشست مدیریتی…</b><span>اتصال امن به سرور PC FASTER</span></div>;
+  if (sessionError) return <div dir="rtl" className="admin-loading-screen"><AlertCircle size={30}/><b>ارتباط با سرور برقرار نشد</b><span>{sessionError}</span><button className="admin-btn primary" onClick={retrySession}><RefreshCw size={16}/> تلاش مجدد</button></div>;
+  if (!user) return <Login onLogin={setUser}/>;
+  if (!isAdmin(user)) return <div dir="rtl" className="admin-denied"><div><ShieldCheck size={42}/><h1>این حساب نقش مدیریتی ندارد</h1><p>نقش‌های متصل به حساب شما برای ورود به پنل مدیریت کافی نیستند. مدیر سامانه باید نقش مجاز را از طریق سازوکار مدیریت دسترسی بک‌اند اختصاص دهد.</p><button className="admin-btn primary" onClick={() => void logout()}><LogOut size={16}/> خروج از حساب</button></div></div>;
+  return <AdminWorkspace user={user} onLogout={() => void logout()}/>;
 }
 
-function AdminWorkspace({user,section,setSection,onLogout,globalError,setGlobalError}:{user:BackendUser;section:Section;setSection:(s:Section)=>void;onLogout:()=>void;globalError:string;setGlobalError:(s:string)=>void}) {
- const [categories,setCategories]=useState<CategoryRecord[]>([]); const [products,setProducts]=useState<ProductRecord[]>([]); const [total,setTotal]=useState(0); const [page,setPage]=useState(1); const [query,setQuery]=useState(""); const [busy,setBusy]=useState(false); const [toast,setToast]=useState(""); const [editProduct,setEditProduct]=useState<ProductRecord|null|false>(false); const [editCategory,setEditCategory]=useState<CategoryRecord|null|false>(false); const [prefs,setPrefs]=useState<Record<string,unknown>>({});
- const notify=(s:string)=>{setToast(s);window.setTimeout(()=>setToast(""),3000)};
- const loadCategories=useCallback(async()=>{try{setCategories(await adminApi.categories())}catch(e){setGlobalError(e instanceof Error?e.message:"خطا در دریافت دسته‌بندی‌ها")}},[setGlobalError]);
- const loadProducts=useCallback(async()=>{setBusy(true);try{const r=await adminApi.products(query,page);setProducts(r.data);setTotal(r.total)}catch(e){setGlobalError(e instanceof Error?e.message:"خطا در دریافت محصولات")}finally{setBusy(false)}},[query,page,setGlobalError]);
- useEffect(()=>{if(section==="categories"||section==="overview")void loadCategories()},[section,loadCategories]);
- useEffect(()=>{if(section==="products"||section==="overview")void loadProducts()},[section,loadProducts]);
- useEffect(()=>{if(section==="settings")adminApi.preferences().then(r=>setPrefs({...r.global,...r.personal})).catch(e=>setGlobalError(e instanceof Error?e.message:"خطا در تنظیمات"))},[section,setGlobalError]);
- const categoryFlat=useMemo(()=>flatten(categories),[categories]);
- const title=({overview:"نمای کلی",products:"مدیریت محصولات",categories:"مدیریت دسته‌بندی‌ها",settings:"تنظیمات پنل"} as const)[section];
- const setPref=(key:string,value:unknown)=>setPrefs(previous=>({...previous,[key]:value}));
- const widgets=Array.isArray(prefs.widgets)?prefs.widgets.filter((item):item is string=>typeof item==="string"):[];
- const saveProduct=async(data:Partial<ProductRecord>)=>{try{if(editProduct && editProduct!==false)await adminApi.updateProduct(editProduct.id,data);else await adminApi.createProduct(data);setEditProduct(false);notify("تغییرات محصول در سرور ذخیره شد.");await loadProducts()}catch(e){setGlobalError(e instanceof Error?e.message:"ذخیره محصول ناموفق بود.")}};
- const saveCategory=async(data:Partial<CategoryRecord>)=>{try{if(editCategory&&editCategory!==false)await adminApi.updateCategory(editCategory.id,data);else await adminApi.createCategory(data);setEditCategory(false);notify("دسته‌بندی در سرور ذخیره شد.");await loadCategories()}catch(e){setGlobalError(e instanceof Error?e.message:"ذخیره دسته‌بندی ناموفق بود.")}};
- const archiveProduct=async(id:number)=>{if(!confirm("محصول از طریق API به وضعیت بایگانی منتقل شود؟"))return;try{await adminApi.archiveProduct(id);notify("محصول بایگانی شد.");await loadProducts()}catch(e){setGlobalError(e instanceof Error?e.message:"عملیات ناموفق بود.")}};
- const deleteCategory=async(id:number)=>{if(!confirm("این دسته‌بندی حذف شود؟ حذف دسته دارای محصول یا زیردسته توسط سرور رد می‌شود."))return;try{await adminApi.deleteCategory(id);notify("دسته‌بندی حذف شد.");await loadCategories()}catch(e){setGlobalError(e instanceof Error?e.message:"حذف دسته‌بندی ناموفق بود.")}};
- const savePrefs=async()=>{try{await adminApi.savePersonalPreferences(prefs);notify("تنظیمات شخصی در سرور ذخیره شد.")}catch(e){setGlobalError(e instanceof Error?e.message:"ذخیره تنظیمات ناموفق بود.")}};
- return <div dir="rtl" className="min-h-screen bg-slate-100 text-slate-900"><aside className="fixed inset-y-0 right-0 z-20 hidden w-64 flex-col bg-slate-950 p-5 text-white lg:flex"><div className="mb-8 flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-600"><Package/></div><div><b>PC FASTER</b><small className="block text-xs text-slate-400">پنل مدیریت</small></div></div><nav className="space-y-2">{([["overview","نمای کلی",LayoutDashboard],["products","محصولات",Package],["categories","دسته‌بندی‌ها",FolderTree],["settings","تنظیمات",Settings]] as const).map(([id,label,Icon])=><button key={id} onClick={()=>{setSection(id);setGlobalError("")}} className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm ${section===id?"bg-violet-600 text-white":"text-slate-300 hover:bg-white/10"}`}><Icon size={18}/>{label}</button>)}</nav><div className="mt-auto rounded-2xl bg-white/5 p-4"><b className="block truncate text-sm">{user.name}</b><span className="mt-1 block text-xs text-slate-400">{user.roles.map(r=>r.name).join("، ")}</span><button onClick={onLogout} className="mt-4 flex items-center gap-2 text-xs text-rose-300"><LogOut size={15}/> خروج امن</button></div></aside>
- <main className="lg:mr-64"><header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/90 px-5 py-4 backdrop-blur md:px-8"><div><p className="text-xs text-slate-500">PC FASTER / مدیریت</p><h1 className="mt-1 text-xl font-black">{title}</h1></div><div className="flex items-center gap-2"><span className="hidden text-xs text-slate-500 sm:block">{user.email}</span><button onClick={()=>section==="products"?void loadProducts():section==="categories"?void loadCategories():window.location.reload()} className="rounded-xl border border-slate-200 p-2" title="بارگذاری مجدد"><RefreshCw size={17}/></button><button onClick={onLogout} className="rounded-xl bg-slate-900 px-3 py-2 text-xs text-white lg:hidden">خروج</button></div></header>
- <div className="mx-auto max-w-7xl p-4 md:p-8">{globalError&&<div role="alert" className="mb-5 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><AlertCircle className="shrink-0" size={18}/><div className="flex-1">{globalError}{globalError.includes("403")||globalError.includes("مجاز")?"؛ این عملیات به مجوز متناظر در Laravel نیاز دارد.":""}</div><button onClick={()=>setGlobalError("")}><X size={17}/></button></div>}
- {section==="overview"&&<><div className="grid gap-4 sm:grid-cols-2"><Metric label="محصولات در صفحه جاری" value={fa(products.length)}/><Metric label="کل محصولات ثبت‌شده" value={fa(total)}/><Metric label="دسته‌بندی‌های دریافت‌شده" value={fa(categoryFlat.length)}/><Metric label="نقش‌های حساب فعلی" value={fa(user.roles.length)}/></div><div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-900">گزارش فروش، سفارش‌ها، مشتریان، موجودی انبار و پرداخت‌ها در API فعلی مسیر مدیریتی خواندنی ندارند؛ بنابراین هیچ عدد یا نمودار ساختگی نمایش داده نمی‌شود.</div><div className="mt-6 flex flex-wrap gap-3"><button onClick={()=>setSection("products")} className="rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white">مدیریت محصولات</button><button onClick={()=>setSection("categories")} className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold">مدیریت دسته‌بندی‌ها</button></div></>}
- {section==="products"&&<><div className="mb-5 flex flex-wrap items-center justify-between gap-3"><label className="flex min-w-56 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3"><Search size={17} className="text-slate-400"/><input value={query} onChange={e=>{setPage(1);setQuery(e.target.value)}} placeholder="جستجو بر اساس نام یا SKU" className="w-full py-3 text-sm outline-none"/></label><button onClick={()=>setEditProduct(null)} className="flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white"><Plus size={17}/> محصول جدید</button></div><div className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[850px] text-right text-sm"><thead className="bg-slate-50 text-xs text-slate-500"><tr>{["محصول","SKU","دسته‌بندی","قیمت (تومان)","وضعیت","عملیات"].map(x=><th key={x} className="p-4">{x}</th>)}</tr></thead><tbody>{busy?<tr><td colSpan={6} className="p-10 text-center">در حال دریافت اطلاعات…</td></tr>:products.length===0?<tr><td colSpan={6} className="p-10 text-center text-slate-500">محصولی یافت نشد.</td></tr>:products.map(p=><tr key={p.id} className="border-t border-slate-100"><td className="p-4"><b>{p.name}</b><small className="mt-1 block text-slate-500">{p.model||"—"}</small></td><td className="p-4" dir="ltr">{p.sku}</td><td className="p-4">{p.category?.name||categoryFlat.find(c=>c.id===p.category_id)?.name||`#${p.category_id}`}</td><td className="p-4">{money(p.price_toman)}</td><td className="p-4">{p.status}</td><td className="p-4"><div className="flex gap-2"><button onClick={()=>setEditProduct(p)} className="rounded-lg border p-2" aria-label="ویرایش"><Pencil size={15}/></button><button onClick={()=>void archiveProduct(p.id)} className="rounded-lg border p-2 text-rose-600" aria-label="بایگانی"><Archive size={15}/></button></div></td></tr>)}</tbody></table></div><div className="flex items-center justify-between border-t border-slate-100 p-4 text-xs"><span>تعداد کل: {fa(total)}</span><div className="flex gap-2"><button disabled={page<=1} onClick={()=>setPage(p=>p-1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">قبلی</button><span className="px-2 py-2">صفحه {fa(page)}</span><button disabled={products.length<20||page*20>=total} onClick={()=>setPage(p=>p+1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">بعدی</button></div></div></div></>}
- {section==="categories"&&<><div className="mb-5 flex justify-end"><button onClick={()=>setEditCategory(null)} className="flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-bold text-white"><Plus size={17}/> دسته‌بندی جدید</button></div><div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">{categoryFlat.length===0?<p className="p-10 text-center text-slate-500">دسته‌بندی‌ای دریافت نشد.</p>:categoryFlat.map(c=><div key={c.id} className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0"><div><b>{c.name}</b><small className="mt-1 block text-slate-500">/{c.slug} · {c.is_active?"فعال":"غیرفعال"}</small></div><div className="flex gap-2"><button onClick={()=>setEditCategory(c)} className="rounded-lg border p-2" aria-label="ویرایش"><Pencil size={15}/></button><button onClick={()=>void deleteCategory(c.id)} className="rounded-lg border p-2 text-rose-600" aria-label="حذف"><X size={15}/></button></div></div>)}</div></>}
- {section==="settings"&&<div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-black">تنظیمات شخصی مدیر</h2><p className="mt-2 text-sm text-slate-500">تنظیمات از API موجود خوانده و در حساب مدیر ذخیره می‌شوند. مقادیر با قرارداد اعتبارسنجی Laravel هماهنگ‌اند.</p><div className="mt-5 grid gap-4 sm:grid-cols-2"><label className="text-sm">پوسته پنل<select className={`${inputClass} mt-1`} value={String(prefs.theme??"system")} onChange={e=>setPref("theme",e.target.value)}><option value="system">هماهنگ با سیستم</option><option value="light">روشن</option><option value="dark">تیره</option></select></label><label className="text-sm">اندازه نوشته<select className={`${inputClass} mt-1`} value={String(prefs.font_scale??"normal")} onChange={e=>setPref("font_scale",e.target.value)}><option value="normal">استاندارد</option><option value="large">بزرگ</option><option value="largest">خیلی بزرگ</option></select></label><label className="text-sm">تراکم رابط<select className={`${inputClass} mt-1`} value={String(prefs.density??"comfortable")} onChange={e=>setPref("density",e.target.value)}><option value="comfortable">راحت</option><option value="compact">فشرده</option></select></label><label className="text-sm">نوار کناری<select className={`${inputClass} mt-1`} value={String(prefs.sidebar??"expanded")} onChange={e=>setPref("sidebar",e.target.value)}><option value="expanded">باز</option><option value="collapsed">جمع‌شده</option></select></label><label className="text-sm">رنگ تأکیدی<input type="color" className={`${inputClass} mt-1 h-11`} value={String(prefs.accent??"#7657ed")} onChange={e=>setPref("accent",e.target.value)}/></label></div><div className="mt-5"><b className="text-sm">ویجت‌های پنل</b><div className="mt-3 flex flex-wrap gap-4">{[["sales","نمودار فروش"],["orders","سفارش‌های اخیر"],["stock","هشدار موجودی"],["insights","شاخص‌های عملکرد"]].map(([id,label])=><label key={id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={widgets.includes(id)} onChange={e=>setPref("widgets",e.target.checked?[...widgets,id]:widgets.filter(x=>x!==id))}/>{label}</label>)}</div></div><button onClick={()=>void savePrefs()} className="mt-6 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white">ذخیره تنظیمات شخصی</button></div>}
- </div></main>
- {editProduct!==false&&<ProductEditor product={editProduct||null} categories={categoryFlat} onClose={()=>setEditProduct(false)} onSave={saveProduct}/>}
- {editCategory!==false&&<CategoryEditor category={editCategory||null} categories={categoryFlat} onClose={()=>setEditCategory(false)} onSave={saveCategory}/>}
- {toast&&<div role="status" className="fixed bottom-5 left-5 z-50 rounded-xl bg-slate-900 px-5 py-3 text-sm text-white shadow-xl">{toast}</div>}
- </div>;
+function AdminWorkspace({ user, onLogout }: { user: BackendUser; onLogout: () => void }) {
+  const [section, setSection] = useState<Section>("overview");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [query, setQuery] = useState("");
+  const [products, setProducts] = useState<ProductRecord[]>([]);
+  const [categories, setCategories] = useState<CategoryRecord[]>([]);
+  const [productTotal, setProductTotal] = useState(0);
+  const [productPage, setProductPage] = useState(1);
+  const [productLastPage, setProductLastPage] = useState(1);
+  const [productQuery, setProductQuery] = useState("");
+  const [categoryQuery, setCategoryQuery] = useState("");
+  const [productsLoading, setProductsLoading] = useState(false);
+  const [categoriesLoading, setCategoriesLoading] = useState(false);
+  const [productError, setProductError] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+  const [productEditor, setProductEditor] = useState<ProductRecord | null | false>(false);
+  const [categoryEditor, setCategoryEditor] = useState<CategoryRecord | null | false>(false);
+  const [preferences, setPreferences] = useState<Preferences>(DEFAULT_PREFS);
+  const [globalPreferences, setGlobalPreferences] = useState<Preferences>(DEFAULT_PREFS);
+  const [preferenceScope, setPreferenceScope] = useState<"personal" | "global">("personal");
+  const [preferencesLoading, setPreferencesLoading] = useState(false);
+  const [preferencesError, setPreferencesError] = useState("");
+  const [savingPreferences, setSavingPreferences] = useState(false);
+
+  const catalogAccess = canManageCatalog(user);
+  const settingsAccess = canManageSettings(user);
+  const flatCategories = useMemo(() => flatten(categories), [categories]);
+  const activeTitle = NAV_GROUPS.map(group => group.items.find(item => item[0] === section)?.[1]).find(Boolean) || "نمای کلی";
+  const showNotice = useCallback((kind: Notice["kind"], text: string) => setNotice({ kind, text }), []);
+  useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(null), 3600); return () => window.clearTimeout(timer); }, [notice]);
+
+  const loadProducts = useCallback(async (q: string, page: number) => {
+    setProductsLoading(true); setProductError("");
+    try { const result: Paginated<ProductRecord> = await adminApi.products(q, page, 20); setProducts(result.data); setProductTotal(result.total); setProductLastPage(result.last_page); }
+    catch (cause) { setProductError(cause instanceof Error ? cause.message : "دریافت محصولات ناموفق بود."); }
+    finally { setProductsLoading(false); }
+  }, []);
+  const loadCategories = useCallback(async () => {
+    setCategoriesLoading(true); setCategoryError("");
+    try { setCategories(await adminApi.categories()); }
+    catch (cause) { setCategoryError(cause instanceof Error ? cause.message : "دریافت دسته‌بندی‌ها ناموفق بود."); }
+    finally { setCategoriesLoading(false); }
+  }, []);
+  const loadPreferences = useCallback(async () => {
+    setPreferencesLoading(true); setPreferencesError("");
+    try {
+      const result = await adminApi.preferences();
+      const global = { ...DEFAULT_PREFS, ...result.global } as Preferences;
+      const personal = { ...global, ...result.personal } as Preferences;
+      setGlobalPreferences(global); setPreferences(personal);
+      setSidebarOpen(personal.sidebar !== "collapsed");
+      applyPreferences(personal);
+    } catch (cause) { setPreferencesError(cause instanceof Error ? cause.message : "دریافت تنظیمات ناموفق بود."); }
+    finally { setPreferencesLoading(false); }
+  }, []);
+
+  useEffect(() => {
+    if (!catalogAccess) return;
+    if (section === "overview") void loadProducts("", 1);
+    else if (section === "products") void loadProducts(productQuery, productPage);
+  }, [catalogAccess, section, productQuery, productPage, loadProducts]);
+  useEffect(() => { if (catalogAccess && (section === "overview" || section === "categories")) void loadCategories(); }, [catalogAccess, section, loadCategories]);
+  useEffect(() => { if (settingsAccess && (section === "settings" || section === "overview")) void loadPreferences(); }, [settingsAccess, section, loadPreferences]);
+  useEffect(() => { if (section !== "products") return; const timer = window.setTimeout(() => { setProductPage(1); setProductQuery(query.trim()); }, 320); return () => window.clearTimeout(timer); }, [query, section]);
+
+  const navigate = (next: Section) => { setSection(next); setMobileMenu(false); if (next !== "products") setQuery(""); if (next === "products") { setProductQuery(""); setProductPage(1); setQuery(""); } };
+  const saveProduct = async (data: Partial<ProductRecord>) => {
+    try {
+      if (productEditor) await adminApi.updateProduct(productEditor.id, data);
+      else await adminApi.createProduct(data);
+      setProductEditor(false); showNotice("success", "اطلاعات محصول با موفقیت در سرور ذخیره شد."); await loadProducts(productQuery, productPage);
+    } catch (cause) { showNotice("error", cause instanceof Error ? cause.message : "ذخیره محصول ناموفق بود."); throw cause; }
+  };
+  const saveCategory = async (data: Partial<CategoryRecord>) => {
+    try {
+      if (categoryEditor) await adminApi.updateCategory(categoryEditor.id, data);
+      else await adminApi.createCategory(data);
+      setCategoryEditor(false); showNotice("success", "دسته‌بندی با موفقیت در سرور ذخیره شد."); await loadCategories();
+    } catch (cause) { showNotice("error", cause instanceof Error ? cause.message : "ذخیره دسته‌بندی ناموفق بود."); throw cause; }
+  };
+  const archiveProduct = async (product: ProductRecord) => {
+    if (!window.confirm(`محصول «${product.name}» به وضعیت بایگانی منتقل شود؟`)) return;
+    try { await adminApi.archiveProduct(product.id); showNotice("success", "محصول در سرور بایگانی شد."); await loadProducts(productQuery, productPage); }
+    catch (cause) { showNotice("error", cause instanceof Error ? cause.message : "بایگانی محصول ناموفق بود."); }
+  };
+  const deleteCategory = async (category: CategoryRecord) => {
+    if (!window.confirm(`دسته‌بندی «${category.name}» حذف شود؟ در صورت داشتن محصول یا زیردسته، سرور عملیات را رد می‌کند.`)) return;
+    try { await adminApi.deleteCategory(category.id); showNotice("success", "دسته‌بندی از سرور حذف شد."); await loadCategories(); }
+    catch (cause) { showNotice("error", cause instanceof Error ? cause.message : "حذف دسته‌بندی ناموفق بود."); }
+  };
+  const updatePreference = <K extends keyof Preferences>(key: K, value: Preferences[K]) => {
+    if (preferenceScope === "global") setGlobalPreferences(old => ({ ...old, [key]: value }));
+    else setPreferences(old => ({ ...old, [key]: value }));
+  };
+  const savePrefs = async () => {
+    setSavingPreferences(true);
+    try {
+      if (preferenceScope === "global") await adminApi.saveGlobalPreferences(globalPreferences);
+      else await adminApi.savePersonalPreferences(preferences);
+      const applied = preferenceScope === "global" ? { ...globalPreferences, ...preferences } : preferences;
+      setSidebarOpen(applied.sidebar !== "collapsed");
+      applyPreferences(applied); showNotice("success", "تنظیمات در سرور ذخیره شد.");
+    } catch (cause) { showNotice("error", cause instanceof Error ? cause.message : "ذخیره تنظیمات ناموفق بود."); }
+    finally { setSavingPreferences(false); }
+  };
+
+  const supportedSection = section === "overview" || section === "products" || section === "categories" || section === "settings";
+  const unavailableText = "برای این ماژول در نسخه فعلی بک‌اند PC FASTER مسیر API تعریف نشده است. برای جلوگیری از نمایش داده ساختگی یا عملیات غیرواقعی، این بخش تا زمان ارائه API واقعی غیرفعال است.";
+
+  return <div dir="rtl" className={`admin-app ${sidebarOpen ? "" : "admin-compact-sidebar"}`}>
+    <aside className={`admin-sidebar ${sidebarOpen ? "" : "is-collapsed"} ${mobileMenu ? "mobile-open" : ""}`}>
+      <div className="admin-brand"><div className="admin-brand-mark"><Zap size={21} fill="currentColor"/></div>{sidebarOpen && <div><b>PC FASTER</b><small>مدیریت فروشگاه</small></div>}<button className="admin-collapse" onClick={() => setSidebarOpen(value => { const next = !value; document.documentElement.dataset.pcfAdminSidebar = next ? "expanded" : "collapsed"; return next; })} aria-label="جمع یا باز کردن منو">{sidebarOpen ? <PanelRightClose size={18}/> : <PanelRightOpen size={18}/>}</button></div>
+      <div className="admin-store-switch"><div className="admin-store-avatar"><Cpu size={18}/></div>{sidebarOpen && <><div><b>فروشگاه اصلی</b><small>محیط مدیریت</small></div><ChevronDown size={15}/></>}</div>
+      <nav className="admin-nav" aria-label="ناوبری مدیریت">{NAV_GROUPS.map(group => <div className="admin-nav-group" key={group.title}>{sidebarOpen && <div className="admin-nav-label">{group.title}</div>}{group.items.map(([id, label, Icon, supported]) => <button key={id} className={`admin-nav-item ${section === id ? "active" : ""} ${!supported ? "is-unavailable" : ""}`} onClick={() => navigate(id as Section)} title={!sidebarOpen ? `${label}${supported ? "" : " · API موجود نیست"}` : undefined}><Icon size={18}/>{sidebarOpen && <><span>{label}</span>{!supported && <LockKeyhole size={13}/>}</>}</button>)}</div>)}</nav>
+      {sidebarOpen && <div className="admin-sidebar-bottom"><div className="admin-help-card"><div className="admin-help-icon"><LifeBuoy size={19}/></div><b>راهنمای پنل</b><p>اتصال‌ها و قابلیت‌های فعال بر اساس API بک‌اند.</p><button onClick={() => showNotice("info", "برای مستندات فنی، فایل docs/ADMIN_PANEL.md را ببینید.")}>مشاهده راهنما <ChevronLeft size={14}/></button></div><div className="admin-sidebar-user"><div className="admin-user-avatar">{user.name.slice(0, 1)}</div><div><b>{user.name}</b><small>{user.roles.map(role => role.name).join("، ")}</small></div><button className="admin-icon-button" onClick={onLogout} aria-label="خروج امن"><LogOut size={17}/></button></div></div>}
+    </aside>
+
+    <main className="admin-main">
+      <header className="admin-topbar"><div className="admin-breadcrumb"><button className="admin-mobile-menu" onClick={() => setMobileMenu(value => !value)} aria-label="باز کردن منو"><Menu size={20}/></button><span>پنل مدیریت</span><ChevronLeft size={14}/><b>{activeTitle}</b></div><div className="admin-top-actions"><label className="admin-search"><Search size={17}/><input value={section === "categories" ? categoryQuery : query} disabled={section !== "products" && section !== "categories"} onChange={event => section === "categories" ? setCategoryQuery(event.target.value) : setQuery(event.target.value)} placeholder={section === "products" ? "جستجوی نام یا SKU محصول…" : section === "categories" ? "جستجوی دسته‌بندی…" : "جستجو در بخش جاری…"}/></label><button className="admin-icon-button top" onClick={() => { const next = document.documentElement.dataset.pcfAdminTheme === "dark" ? "light" : "dark"; applyPreferences({ ...preferences, theme: next }); setPreferences(old => ({ ...old, theme: next })); }} title="تغییر پوسته">{document.documentElement.dataset.pcfAdminTheme === "dark" ? <Sun size={19}/> : <Moon size={19}/>}</button><div className="admin-profile"><div className="admin-user-avatar">{user.name.slice(0, 1)}</div><span><b>{user.name}</b><small>{user.roles.map(role => role.name).join("، ")}</small></span><button className="admin-icon-button" onClick={onLogout} title="خروج امن"><LogOut size={17}/></button></div></div></header>
+      <div className="admin-content">
+        <div className="admin-page-heading"><div><div className="admin-eyebrow"><span className="admin-live-dot"/> اتصال به API واقعی</div><h1>{section === "overview" ? `خوش آمدید، ${user.name}` : activeTitle}</h1><p>{section === "overview" ? "وضعیت کاتالوگ و اتصال‌های مدیریتی را از داده‌های واقعی سرور بررسی کنید." : `مدیریت ${activeTitle} در پنل PC FASTER`}</p></div><div className="admin-heading-actions">{section === "products" && catalogAccess && <button className="admin-btn primary" onClick={() => setProductEditor(null)}><Plus size={17}/> افزودن محصول</button>}{section === "categories" && catalogAccess && <button className="admin-btn primary" onClick={() => setCategoryEditor(null)}><Plus size={17}/> دسته‌بندی جدید</button>}{section === "settings" && <button className="admin-btn secondary" onClick={() => void loadPreferences()}><RefreshCw size={16}/> تازه‌سازی</button>}</div></div>
+
+        {section === "overview" && <OverviewSection catalogAccess={catalogAccess} products={products} productTotal={productTotal} categories={categories} loading={productsLoading || categoriesLoading} productError={productError} categoryError={categoryError} onProducts={() => navigate("products")} onCategories={() => navigate("categories")} onRefresh={() => { if (catalogAccess) { void loadProducts("", 1); void loadCategories(); } }}/ >}
+        {section === "products" && (catalogAccess ? <ProductsSection products={products} categories={flatCategories.map(row => row.item)} total={productTotal} page={productPage} lastPage={productLastPage} loading={productsLoading} error={productError} query={query} onPage={setProductPage} onEdit={setProductEditor} onArchive={product => void archiveProduct(product)} onRefresh={() => void loadProducts(productQuery, productPage)}/> : <NoAccess/>) }
+        {section === "categories" && (catalogAccess ? <CategoriesSection flat={flatCategories} loading={categoriesLoading} error={categoryError} query={categoryQuery} onQuery={setCategoryQuery} onEdit={setCategoryEditor} onDelete={category => void deleteCategory(category)} onRefresh={() => void loadCategories()}/> : <NoAccess/>) }
+        {section === "settings" && (settingsAccess ? <SettingsSection preferences={preferences} globalPreferences={globalPreferences} scope={preferenceScope} loading={preferencesLoading} saving={savingPreferences} error={preferencesError} onScope={setPreferenceScope} onChange={updatePreference} onSave={() => void savePrefs()}/> : <NoAccess/>) }
+        {!supportedSection && <UnavailableSection title={activeTitle} description={unavailableText}/>}
+
+        <footer className="admin-footer"><span>© PC FASTER · پنل مدیریت</span><span><ShieldCheck size={14}/> احراز هویت نشست‌محور · مجوز سمت سرور</span><button onClick={() => showNotice("info", "PC FASTER Admin · API v1")}>API v1</button></footer>
+      </div>
+    </main>
+    {mobileMenu && <button className="admin-mobile-backdrop" onClick={() => setMobileMenu(false)} aria-label="بستن منو"/>}
+    {productEditor !== false && <ProductEditor product={productEditor || null} categories={flatCategories.map(row => row.item)} onClose={() => setProductEditor(false)} onSave={saveProduct}/>}
+    {categoryEditor !== false && <CategoryEditor category={categoryEditor || null} categories={categories} onClose={() => setCategoryEditor(false)} onSave={saveCategory}/>}
+    {notice && <div role="status" className={`admin-toast ${notice.kind}`}><Check size={17}/>{notice.text}</div>}
+  </div>;
 }
-function Metric({label,value}:{label:string;value:string}){return <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{label}</p><strong className="mt-2 block text-3xl font-black">{value}</strong></div>}
-function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:ReactNode}){return <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-slate-950/60 p-4"><div dir="rtl" className="my-5 max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"><div className="mb-5 flex items-center justify-between"><h2 className="text-lg font-black">{title}</h2><button onClick={onClose} aria-label="بستن"><X/></button></div>{children}</div></div>}
-function ProductEditor({product,categories,onClose,onSave}:{product:ProductRecord|null;categories:CategoryRecord[];onClose:()=>void;onSave:(d:Partial<ProductRecord>)=>Promise<void>}){const [f,setF]=useState({category_id:String(product?.category_id||""),name:product?.name||"",slug:product?.slug||"",sku:product?.sku||"",model:product?.model||"",short_description:product?.short_description||"",description:product?.description||"",price_toman:String(product?.price_toman??""),compare_at_price_toman:String(product?.compare_at_price_toman??""),status:product?.status||"draft",is_featured:product?.is_featured||false});const [busy,setBusy]=useState(false);const update=<K extends keyof typeof f>(k:K,v:(typeof f)[K])=>setF(p=>({...p,[k]:v}));const submit=async(e:FormEvent)=>{e.preventDefault();setBusy(true);await onSave({...f,category_id:Number(f.category_id),price_toman:Number(f.price_toman),compare_at_price_toman:f.compare_at_price_toman?Number(f.compare_at_price_toman):null,is_featured:f.is_featured});setBusy(false)};return <Modal title={product?"ویرایش محصول":"ایجاد محصول"} onClose={onClose}><form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">{([["name","نام محصول"],["slug","Slug"],["sku","SKU"],["model","مدل"],["price_toman","قیمت به تومان"],["compare_at_price_toman","قیمت قبل از تخفیف"]] as const).map(([k,l])=><label key={k} className="text-sm">{l}<input required={k!=="model"&&k!=="compare_at_price_toman"} className={`${inputClass} mt-1`} value={f[k]} onChange={e=>update(k,e.target.value)}/></label>)}<label className="text-sm">دسته‌بندی<select required className={`${inputClass} mt-1`} value={f.category_id} onChange={e=>update("category_id",e.target.value)}><option value="">انتخاب کنید</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="text-sm">وضعیت<select className={`${inputClass} mt-1`} value={f.status} onChange={e=>update("status",e.target.value as typeof f.status)}><option value="draft">پیش‌نویس</option><option value="active">فعال</option><option value="archived">بایگانی</option></select></label><label className="text-sm sm:col-span-2">توضیح کوتاه<textarea maxLength={1000} className={`${inputClass} mt-1`} value={f.short_description} onChange={e=>update("short_description",e.target.value)}/></label><label className="text-sm sm:col-span-2">توضیحات<textarea className={`${inputClass} mt-1 min-h-24`} value={f.description} onChange={e=>update("description",e.target.value)}/></label><label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={f.is_featured} onChange={e=>update("is_featured",e.target.checked)}/> محصول ویژه</label><div className="flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={onClose} className="rounded-xl border px-4 py-2">انصراف</button><button disabled={busy} className="rounded-xl bg-violet-600 px-5 py-2 font-bold text-white disabled:opacity-50">{busy?"در حال ذخیره…":"ذخیره در سرور"}</button></div></form></Modal>}
-function CategoryEditor({category,categories,onClose,onSave}:{category:CategoryRecord|null;categories:CategoryRecord[];onClose:()=>void;onSave:(d:Partial<CategoryRecord>)=>Promise<void>}){const [f,setF]=useState({name:category?.name||"",slug:category?.slug||"",parent_id:String(category?.parent_id||""),description:category?.description||"",position:String(category?.position??0),is_active:category?.is_active??true,show_in_menu:category?.show_in_menu??true});const [busy,setBusy]=useState(false);const submit=async(e:FormEvent)=>{e.preventDefault();setBusy(true);await onSave({...f,parent_id:f.parent_id?Number(f.parent_id):null,position:Number(f.position)});setBusy(false)};return <Modal title={category?"ویرایش دسته‌بندی":"ایجاد دسته‌بندی"} onClose={onClose}><form onSubmit={submit} className="grid gap-4 sm:grid-cols-2"><label className="text-sm">نام<input required className={`${inputClass} mt-1`} value={f.name} onChange={e=>setF(p=>({...p,name:e.target.value}))}/></label><label className="text-sm">Slug<input required className={`${inputClass} mt-1`} value={f.slug} onChange={e=>setF(p=>({...p,slug:e.target.value}))}/></label><label className="text-sm">دسته والد<select className={`${inputClass} mt-1`} value={f.parent_id} onChange={e=>setF(p=>({...p,parent_id:e.target.value}))}><option value="">بدون والد</option>{categories.filter(c=>c.id!==category?.id).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="text-sm">ترتیب<input type="number" min="0" className={`${inputClass} mt-1`} value={f.position} onChange={e=>setF(p=>({...p,position:e.target.value}))}/></label><label className="text-sm sm:col-span-2">توضیحات<textarea className={`${inputClass} mt-1`} value={f.description} onChange={e=>setF(p=>({...p,description:e.target.value}))}/></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.is_active} onChange={e=>setF(p=>({...p,is_active:e.target.checked}))}/> فعال</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.show_in_menu} onChange={e=>setF(p=>({...p,show_in_menu:e.target.checked}))}/> نمایش در منو</label><div className="flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={onClose} className="rounded-xl border px-4 py-2">انصراف</button><button disabled={busy} className="rounded-xl bg-violet-600 px-5 py-2 font-bold text-white">{busy?"در حال ذخیره…":"ذخیره در سرور"}</button></div></form></Modal>}
+
+function OverviewSection({ catalogAccess, products, productTotal, categories, loading, productError, categoryError, onProducts, onCategories, onRefresh }: { catalogAccess: boolean; products: ProductRecord[]; productTotal: number; categories: CategoryRecord[]; loading: boolean; productError: string; categoryError: string; onProducts: () => void; onCategories: () => void; onRefresh: () => void }) {
+  const active = products.filter(product => product.status === "active").length;
+  const drafts = products.filter(product => product.status === "draft").length;
+  const featured = products.filter(product => product.is_featured).length;
+  const categoryCount = flatten(categories).length;
+  return <>
+    <div className="admin-quick-strip"><button onClick={onProducts}><span className="quick-icon violet"><Package size={17}/></span><span><b>مدیریت محصولات</b><small>مشاهده و ثبت کالا</small></span><ChevronLeft size={15}/></button><button onClick={onCategories}><span className="quick-icon blue"><FolderTree size={17}/></span><span><b>دسته‌بندی‌ها</b><small>ساختار واقعی فروشگاه</small></span><ChevronLeft size={15}/></button><button onClick={onRefresh}><span className="quick-icon green"><RefreshCw size={17}/></span><span><b>همگام‌سازی</b><small>دریافت آخرین داده‌ها</small></span><ChevronLeft size={15}/></button><div className="admin-api-status"><span className="admin-live-dot"/><div><b>اتصال نشست فعال</b><small>Laravel Sanctum · API v1</small></div></div></div>
+    {!catalogAccess ? <UnavailableSection title="داده‌های کاتالوگ" description="نقش فعلی شما مجوز مدیریت کاتالوگ را ندارد. بخش‌های مدیریتی فقط بر اساس نقش‌های واقعی ثبت‌شده در Laravel فعال می‌شوند."/> : <>
+      {(productError || categoryError) && <div className="admin-alert error"><AlertCircle size={17}/><div><b>برخی داده‌ها دریافت نشدند</b><span>{[productError, categoryError].filter(Boolean).join(" · ")}</span></div></div>}
+      <div className="admin-stats-grid">
+        <MetricCard title="کل محصولات" value={loading ? "—" : fa(productTotal)} icon={Package} tone="violet" note="تعداد کل از صفحه‌بندی API"/>
+        <MetricCard title="محصولات فعال در صفحه جاری" value={loading ? "—" : fa(active)} icon={Activity} tone="green" note="بر اساس ۲۰ رکورد دریافت‌شده"/>
+        <MetricCard title="پیش‌نویس‌های صفحه جاری" value={loading ? "—" : fa(drafts)} icon={Archive} tone="amber" note="بر اساس ۲۰ رکورد دریافت‌شده"/>
+        <MetricCard title="دسته‌بندی‌ها" value={loading ? "—" : fa(categoryCount)} icon={FolderTree} tone="blue" note="شامل زیرشاخه‌های API"/>
+      </div>
+      <div className="admin-dashboard-grid">
+        <section className="admin-card admin-live-card"><div className="admin-card-heading"><div><h3>وضعیت کاتالوگ</h3><p>خلاصه داده‌های واقعی دریافت‌شده از API</p></div><Database size={20}/></div><div className="admin-catalog-summary"><div><span>محصولات ویژه در صفحه جاری</span><b>{loading ? "—" : fa(featured)}</b></div><div><span>دسته‌بندی‌های فعال</span><b>{loading ? "—" : fa(flatten(categories).filter(row => row.item.is_active).length)}</b></div><div><span>وضعیت همگام‌سازی</span><b className="admin-status-ok">{loading ? "در حال دریافت" : "آخرین پاسخ API"}</b></div></div><div className="admin-module-note"><ShieldCheck size={16}/> آمار فروش، سفارش، موجودی انبار و مشتریان در این داشبورد نمایش داده نمی‌شود؛ API متناظر در بک‌اند فعلی وجود ندارد.</div></section>
+        <section className="admin-card"><div className="admin-card-heading"><div><h3>ماژول‌های متصل</h3><p>قابلیت‌های پشتیبانی‌شده در بک‌اند فعلی</p></div><Gauge size={20}/></div><div className="admin-module-list"><div><span className="admin-module-dot success"/><b>احراز هویت و نشست مدیر</b><small>Sanctum</small></div><div><span className="admin-module-dot success"/><b>مدیریت محصولات</b><small>CRUD + pagination</small></div><div><span className="admin-module-dot success"/><b>دسته‌بندی‌ها</b><small>CRUD + tree</small></div><div><span className="admin-module-dot success"/><b>تنظیمات پنل</b><small>شخصی / سراسری</small></div><div><span className="admin-module-dot muted"/><b>سفارش، پرداخت و انبار</b><small>API تعریف نشده</small></div></div></section>
+      </div>
+      <section className="admin-card admin-products-card"><div className="admin-card-heading"><div><h3>آخرین محصولات دریافتی</h3><p>نمایش داده‌های واقعی صفحه اول پاسخ محصولات</p></div><button className="admin-text-link" onClick={onProducts}>مدیریت همه محصولات <ChevronLeft size={14}/></button></div><ProductsTable rows={products.slice(0, 5)} onEdit={() => onProducts()} onArchive={() => onProducts()}/></section>
+    </>}
+  </>;
+}
+
+function MetricCard({ title, value, icon: Icon, tone, note }: { title: string; value: string; icon: typeof Package; tone: string; note: string }) {
+  return <article className="admin-stat-card"><div className="admin-stat-top"><span className={`admin-stat-icon ${tone}`}><Icon size={19}/></span><span className="admin-stat-source">API</span></div><div className="admin-stat-title">{title}</div><div className="admin-stat-value">{value}</div><div className="admin-stat-foot"><span>{note}</span></div></article>;
+}
+
+function ProductsSection({ products, categories, total, page, lastPage, loading, error, query, onPage, onEdit, onArchive, onRefresh }: { products: ProductRecord[]; categories: CategoryRecord[]; total: number; page: number; lastPage: number; loading: boolean; error: string; query: string; onPage: (page: number) => void; onEdit: (product: ProductRecord) => void; onArchive: (product: ProductRecord) => void; onRefresh: () => void }) {
+  const [statusFilter, setStatusFilter] = useState("all");
+  const filtered = statusFilter === "all" ? products : products.filter(product => product.status === statusFilter);
+  return <section className="admin-card admin-products-card"><div className="admin-card-heading"><div><h3>کاتالوگ محصولات</h3><p>جستجو و صفحه‌بندی از طریق API Laravel انجام می‌شود.</p></div><button className="admin-icon-button" onClick={onRefresh} aria-label="تازه‌سازی"><RefreshCw size={17}/></button></div>
+    <div className="admin-module-toolbar"><div className="admin-search"><Search size={17}/><span>{query || "بدون فیلتر جستجو"}</span><span className="admin-search-hint">سروری</span></div><select value={statusFilter} onChange={event => setStatusFilter(event.target.value)} aria-label="فیلتر وضعیت"><option value="all">همه وضعیت‌ها</option><option value="active">فعال</option><option value="draft">پیش‌نویس</option><option value="archived">بایگانی‌شده</option></select></div>
+    {error && <div className="admin-alert error"><AlertCircle size={17}/>{error}</div>}
+    {loading ? <LoadingState/> : filtered.length === 0 ? <EmptyState title="محصولی یافت نشد" description="عبارت جستجو یا فیلتر وضعیت را تغییر دهید."/> : <ProductsTable rows={filtered} categories={categories} onEdit={onEdit} onArchive={onArchive}/>}
+    <div className="admin-pagination"><span>نمایش {fa(products.length)} از {fa(total)} محصول · صفحه {fa(page)} از {fa(lastPage)}</span><div><button className="admin-btn secondary" disabled={page <= 1 || loading} onClick={() => onPage(page - 1)}><ChevronRight size={15}/> قبلی</button><button className="admin-btn secondary" disabled={page >= lastPage || loading} onClick={() => onPage(page + 1)}>بعدی <ChevronLeft size={15}/></button></div></div>
+  </section>;
+}
+
+function ProductsTable({ rows, categories = [], onEdit, onArchive }: { rows: ProductRecord[]; categories?: CategoryRecord[]; onEdit?: (product: ProductRecord) => void; onArchive?: (product: ProductRecord) => void }) {
+  const categoryName = (product: ProductRecord) => product.category?.name || categories.find(category => category.id === product.category_id)?.name || `شناسه ${fa(product.category_id)}`;
+  return <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>محصول</th><th>SKU</th><th>دسته‌بندی</th><th>قیمت</th><th>وضعیت</th>{(onEdit || onArchive) && <th>عملیات</th>}</tr></thead><tbody>{rows.map(product => <tr key={product.id}><td><div className="admin-product-cell"><div className="admin-product-thumb"><Package size={19}/></div><div><b>{product.name}</b><small>{product.model || product.slug}</small></div></div></td><td dir="ltr" className="admin-muted">{product.sku}</td><td>{categoryName(product)}</td><td className="admin-price">{toman(product.price_toman)}</td><td><span className={`admin-pill ${statusTone(product.status)}`}>{statusLabel(product.status)}</span></td>{(onEdit || onArchive) && <td><div className="admin-row-actions">{onEdit && <button className="admin-icon-button" onClick={() => onEdit(product)} aria-label={`ویرایش ${product.name}`}><Pencil size={16}/></button>}{onArchive && product.status !== "archived" && <button className="admin-icon-button danger" onClick={() => onArchive(product)} aria-label={`بایگانی ${product.name}`}><Archive size={16}/></button>}</div></td>}</tr>)}</tbody></table></div>;
+}
+
+function CategoriesSection({ flat, loading, error, query, onQuery, onEdit, onDelete, onRefresh }: { flat: Array<{ item: CategoryRecord; depth: number }>; loading: boolean; error: string; query: string; onQuery: (query: string) => void; onEdit: (category: CategoryRecord) => void; onDelete: (category: CategoryRecord) => void; onRefresh: () => void }) {
+  const matches = flat.filter(({ item }) => `${item.name} ${item.slug}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  const visible = query ? matches : flat;
+  return <section className="admin-card admin-category-manager"><div className="admin-card-heading"><div><h3>ساختار دسته‌بندی فروشگاه</h3><p>درخت دسته‌ها مستقیماً از رابطه children در API دریافت می‌شود.</p></div><span className="admin-pill info">{fa(flat.length)} دسته</span></div><div className="admin-category-toolbar"><label className="admin-search"><Search size={17}/><input value={query} onChange={event => onQuery(event.target.value)} placeholder="جستجوی نام یا شناسه دسته"/></label><button className="admin-btn secondary" onClick={onRefresh}><RefreshCw size={15}/> تازه‌سازی</button></div>
+    {error && <div className="admin-alert error"><AlertCircle size={17}/>{error}</div>}
+    {loading ? <LoadingState/> : visible.length === 0 ? <EmptyState title="دسته‌ای یافت نشد" description="عبارت جستجو را تغییر دهید."/> : <div className="admin-category-tree">{visible.map(({ item, depth }) => <div className="admin-category-row" key={item.id} style={{ paddingRight: 12 + Math.min(depth, 5) * 23 }}><span className="admin-tree-leaf"/><FolderTree size={17}/><div className="admin-category-name"><b>{item.name}</b><small>/{item.slug} · ترتیب {fa(item.position)}</small></div><span className={`admin-pill ${item.is_active ? "success" : "danger"}`}>{item.is_active ? "فعال" : "غیرفعال"}</span><span className={`admin-pill ${item.show_in_menu ? "info" : "neutral"}`}>{item.show_in_menu ? "در منو" : "مخفی"}</span><button className="admin-icon-button" onClick={() => onEdit(item)} aria-label={`ویرایش ${item.name}`}><Pencil size={16}/></button><button className="admin-icon-button danger" onClick={() => onDelete(item)} aria-label={`حذف ${item.name}`}><X size={16}/></button></div>)}</div>}
+    <div className="admin-module-note"><ShieldCheck size={16}/> حذف دسته‌ای که محصول یا زیردسته دارد توسط سرور رد می‌شود. هیچ تغییر دسته‌بندی در مرورگر به‌صورت محلی ذخیره نمی‌شود.</div>
+  </section>;
+}
+
+function SettingsSection({ preferences, globalPreferences, scope, loading, saving, error, onScope, onChange, onSave }: { preferences: Preferences; globalPreferences: Preferences; scope: "personal" | "global"; loading: boolean; saving: boolean; error: string; onScope: (scope: "personal" | "global") => void; onChange: <K extends keyof Preferences>(key: K, value: Preferences[K]) => void; onSave: () => void }) {
+  const current = scope === "personal" ? preferences : globalPreferences;
+  return <section className="admin-card admin-settings-page"><div className="admin-card-heading"><div><h3>مرکز شخصی‌سازی پنل</h3><p>تنظیمات شخصی و پیش‌فرض سراسری با API تنظیمات Laravel ذخیره می‌شوند.</p></div><SlidersHorizontal size={22}/></div>
+    <div className="admin-scope-tabs"><button className={scope === "personal" ? "active" : ""} onClick={() => onScope("personal")}>تنظیمات شخصی مدیر</button><button className={scope === "global" ? "active" : ""} onClick={() => onScope("global")}>پیش‌فرض سراسری</button></div>
+    {error && <div className="admin-alert error"><AlertCircle size={17}/>{error}</div>}{loading ? <LoadingState/> : <>
+      <div className="admin-preference-grid">
+        <label>پوسته پنل<select value={current.theme} onChange={event => onChange("theme", event.target.value as Preferences["theme"])}><option value="dark">تیره</option><option value="light">روشن</option><option value="system">هماهنگ با سیستم</option></select></label>
+        <label>اندازه نوشته<select value={current.font_scale} onChange={event => onChange("font_scale", event.target.value as Preferences["font_scale"])}><option value="normal">استاندارد</option><option value="large">بزرگ</option><option value="largest">خیلی بزرگ</option></select></label>
+        <label>تراکم رابط<select value={current.density} onChange={event => onChange("density", event.target.value as Preferences["density"])}><option value="comfortable">راحت</option><option value="compact">فشرده</option></select></label>
+        <label>نوار کناری<select value={current.sidebar} onChange={event => onChange("sidebar", event.target.value as Preferences["sidebar"])}><option value="expanded">باز</option><option value="collapsed">جمع‌شده</option></select></label>
+        <label>رنگ تأکیدی<input type="color" value={current.accent} onChange={event => onChange("accent", event.target.value)}/></label>
+      </div>
+      <div className="admin-widget-prefs"><b>اجزای نمای کلی</b><label><input type="checkbox" checked={current.widgets.includes("catalog")} onChange={event => onChange("widgets", event.target.checked ? [...current.widgets, "catalog"] : current.widgets.filter(item => item !== "catalog"))}/> خلاصه کاتالوگ</label><label><input type="checkbox" checked={current.widgets.includes("categories")} onChange={event => onChange("widgets", event.target.checked ? [...current.widgets, "categories"] : current.widgets.filter(item => item !== "categories"))}/> دسته‌بندی‌ها</label></div>
+      <div className="admin-customize-actions"><span>تنظیمات از سرور خوانده می‌شوند؛ هیچ مقدار سراسری در LocalStorage ذخیره نمی‌شود.</span><button className="admin-btn primary" disabled={saving} onClick={onSave}>{saving ? <LoaderCircle className="spin" size={16}/> : <Check size={16}/>} ذخیره در سرور</button></div>
+    </>}
+  </section>;
+}
+
+function ProductEditor({ product, categories, onClose, onSave }: { product: ProductRecord | null; categories: CategoryRecord[]; onClose: () => void; onSave: (data: Partial<ProductRecord>) => Promise<void> }) {
+  const [form, setForm] = useState({ category_id: String(product?.category_id ?? ""), brand_id: String(product?.brand_id ?? ""), name: product?.name ?? "", slug: product?.slug ?? "", sku: product?.sku ?? "", model: product?.model ?? "", short_description: product?.short_description ?? "", description: product?.description ?? "", price_toman: String(product?.price_toman ?? ""), compare_at_price_toman: String(product?.compare_at_price_toman ?? ""), status: product?.status ?? "draft", is_featured: product?.is_featured ?? false });
+  const [busy, setBusy] = useState(false); const [error, setError] = useState("");
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm(old => ({ ...old, [key]: value }));
+  const submit = async (event: FormEvent) => {
+    event.preventDefault(); setError("");
+    if (!Number.isInteger(Number(form.category_id)) || Number(form.category_id) <= 0) { setError("انتخاب دسته‌بندی معتبر الزامی است."); return; }
+    if (!/^\d+$/.test(form.price_toman) || Number(form.price_toman) < 0) { setError("قیمت باید عدد صحیح نامنفی باشد."); return; }
+    if (form.compare_at_price_toman && (!/^\d+$/.test(form.compare_at_price_toman) || Number(form.compare_at_price_toman) < 0)) { setError("قیمت قبل از تخفیف باید عدد صحیح نامنفی باشد."); return; }
+    setBusy(true);
+    try { await onSave({ category_id: Number(form.category_id), brand_id: form.brand_id ? Number(form.brand_id) : null, name: form.name.trim(), slug: form.slug.trim(), sku: form.sku.trim(), model: form.model.trim() || null, short_description: form.short_description.trim() || null, description: form.description.trim() || null, price_toman: Number(form.price_toman), compare_at_price_toman: form.compare_at_price_toman ? Number(form.compare_at_price_toman) : null, status: form.status as ProductRecord["status"], is_featured: form.is_featured }); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "ذخیره محصول ناموفق بود."); }
+    finally { setBusy(false); }
+  };
+  return <Modal title={product ? "ویرایش محصول" : "ثبت محصول جدید"} onClose={onClose}><form onSubmit={submit} className="admin-form-grid">
+    <label>نام محصول<input className={inputClass} required maxLength={220} value={form.name} onChange={event => set("name", event.target.value)}/></label>
+    <label>شناسه URL (Slug)<input className={inputClass} required maxLength={240} pattern="[A-Za-z0-9_-]+" dir="ltr" value={form.slug} onChange={event => set("slug", event.target.value)}/></label>
+    <label>کد کالا (SKU)<input className={inputClass} required maxLength={100} dir="ltr" value={form.sku} onChange={event => set("sku", event.target.value)}/></label>
+    <label>مدل<input className={inputClass} maxLength={180} value={form.model} onChange={event => set("model", event.target.value)}/></label>
+    <label>دسته‌بندی<select className={inputClass} required value={form.category_id} onChange={event => set("category_id", event.target.value)}><option value="">انتخاب دسته‌بندی</option>{flatten(categories).map(({ item, depth }) => <option key={item.id} value={item.id}>{"　".repeat(depth)}{item.name}</option>)}</select></label>
+    <label>شناسه برند (اختیاری)<input className={inputClass} type="number" min="1" value={form.brand_id} onChange={event => set("brand_id", event.target.value)}/><small>در بک‌اند API فهرست برندها وجود ندارد؛ شناسه باید از قبل در دیتابیس موجود باشد.</small></label>
+    <label>قیمت (تومان)<input className={inputClass} required type="number" min="0" step="1" value={form.price_toman} onChange={event => set("price_toman", event.target.value)}/></label>
+    <label>قیمت قبل از تخفیف<input className={inputClass} type="number" min="0" step="1" value={form.compare_at_price_toman} onChange={event => set("compare_at_price_toman", event.target.value)}/></label>
+    <label>وضعیت<select className={inputClass} value={form.status} onChange={event => set("status", event.target.value)}><option value="draft">پیش‌نویس</option><option value="active">فعال</option><option value="archived">بایگانی‌شده</option></select></label>
+    <label className="admin-form-check"><input type="checkbox" checked={form.is_featured} onChange={event => set("is_featured", event.target.checked)}/> محصول ویژه</label>
+    <label className="wide">توضیح کوتاه<textarea className={inputClass} maxLength={1000} rows={3} value={form.short_description} onChange={event => set("short_description", event.target.value)}/></label>
+    <label className="wide">توضیحات کامل<textarea className={inputClass} rows={5} value={form.description} onChange={event => set("description", event.target.value)}/></label>
+    {error && <div className="admin-inline-error wide"><AlertCircle size={16}/>{error}</div>}
+    <div className="admin-modal-actions wide"><button type="button" className="admin-btn secondary" onClick={onClose}>انصراف</button><button className="admin-btn primary" disabled={busy}>{busy ? <LoaderCircle className="spin" size={16}/> : <Check size={16}/>} ذخیره محصول</button></div>
+  </form></Modal>;
+}
+
+function CategoryEditor({ category, categories, onClose, onSave }: { category: CategoryRecord | null; categories: CategoryRecord[]; onClose: () => void; onSave: (data: Partial<CategoryRecord>) => Promise<void> }) {
+  const blockedParents = category ? new Set(getDescendantIds(category)) : new Set<number>();
+  const [form, setForm] = useState({ name: category?.name ?? "", slug: category?.slug ?? "", parent_id: String(category?.parent_id ?? ""), description: category?.description ?? "", image_path: category?.image_path ?? "", icon: category?.icon ?? "", position: String(category?.position ?? 0), is_active: category?.is_active ?? true, show_in_menu: category?.show_in_menu ?? true, meta_title: category?.meta_title ?? "", meta_description: category?.meta_description ?? "" });
+  const [busy, setBusy] = useState(false); const [error, setError] = useState("");
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm(old => ({ ...old, [key]: value }));
+  const submit = async (event: FormEvent) => {
+    event.preventDefault(); setError("");
+    if (!/^[A-Za-z0-9_-]+$/.test(form.slug.trim())) { setError("شناسه دسته باید انگلیسی و شامل حروف، عدد، خط تیره یا زیرخط باشد."); return; }
+    setBusy(true);
+    try { await onSave({ name: form.name.trim(), slug: form.slug.trim(), parent_id: form.parent_id ? Number(form.parent_id) : null, description: form.description.trim() || null, image_path: form.image_path.trim() || null, icon: form.icon.trim() || null, position: Number(form.position), is_active: form.is_active, show_in_menu: form.show_in_menu, meta_title: form.meta_title.trim() || null, meta_description: form.meta_description.trim() || null }); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "ذخیره دسته‌بندی ناموفق بود."); }
+    finally { setBusy(false); }
+  };
+  return <Modal title={category ? "ویرایش دسته‌بندی" : "ایجاد دسته‌بندی"} onClose={onClose}><form onSubmit={submit} className="admin-form-grid">
+    <label>نام دسته‌بندی<input className={inputClass} required maxLength={160} value={form.name} onChange={event => set("name", event.target.value)}/></label>
+    <label>شناسه URL (Slug)<input className={inputClass} required maxLength={180} pattern="[A-Za-z0-9_-]+" dir="ltr" value={form.slug} onChange={event => set("slug", event.target.value)}/></label>
+    <label>دسته والد<select className={inputClass} value={form.parent_id} onChange={event => set("parent_id", event.target.value)}><option value="">دسته اصلی</option>{flatten(categories).filter(({ item }) => !blockedParents.has(item.id)).map(({ item, depth }) => <option key={item.id} value={item.id}>{"　".repeat(depth)}{item.name}</option>)}</select></label>
+    <label>ترتیب نمایش<input className={inputClass} type="number" min="0" max="100000" value={form.position} onChange={event => set("position", event.target.value)}/></label>
+    <label>مسیر تصویر<input className={inputClass} maxLength={500} dir="ltr" value={form.image_path} onChange={event => set("image_path", event.target.value)}/></label>
+    <label>آیکون<input className={inputClass} maxLength={80} value={form.icon} onChange={event => set("icon", event.target.value)}/></label>
+    <label className="wide">توضیحات<textarea className={inputClass} rows={3} maxLength={5000} value={form.description} onChange={event => set("description", event.target.value)}/></label>
+    <label>عنوان سئو<input className={inputClass} maxLength={180} value={form.meta_title} onChange={event => set("meta_title", event.target.value)}/></label>
+    <label>توضیحات سئو<input className={inputClass} maxLength={320} value={form.meta_description} onChange={event => set("meta_description", event.target.value)}/></label>
+    <label className="admin-form-check"><input type="checkbox" checked={form.is_active} onChange={event => set("is_active", event.target.checked)}/> فعال</label>
+    <label className="admin-form-check"><input type="checkbox" checked={form.show_in_menu} onChange={event => set("show_in_menu", event.target.checked)}/> نمایش در منو</label>
+    {error && <div className="admin-inline-error wide"><AlertCircle size={16}/>{error}</div>}
+    <div className="admin-modal-actions wide"><button type="button" className="admin-btn secondary" onClick={onClose}>انصراف</button><button className="admin-btn primary" disabled={busy}>{busy ? <LoaderCircle className="spin" size={16}/> : <Check size={16}/>} ذخیره دسته‌بندی</button></div>
+  </form></Modal>;
+}
+
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => { const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onClose]);
+  return <div className="admin-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section className="admin-modal" role="dialog" aria-modal="true" aria-label={title}><div className="admin-modal-head"><div><b>{title}</b><small>تغییرات پس از تأیید به API ارسال می‌شوند.</small></div><button className="admin-icon-button" onClick={onClose} aria-label="بستن"><X size={19}/></button></div>{children}</section></div>;
+}
+
+function LoadingState() { return <div className="admin-state"><LoaderCircle className="spin" size={24}/><b>در حال دریافت اطلاعات از سرور…</b></div>; }
+function EmptyState({ title, description }: { title: string; description: string }) { return <div className="admin-state"><Package size={25}/><b>{title}</b><span>{description}</span></div>; }
+function NoAccess() { return <div className="admin-card admin-module-placeholder"><div className="admin-module-icon"><ShieldCheck size={27}/></div><h2>مجوز مشاهده این بخش وجود ندارد</h2><p>دسترسی به این بخش با مجوزهای واقعی Laravel کنترل می‌شود. نقش فعلی اجازه استفاده از API مربوط را ندارد.</p></div>; }
+function UnavailableSection({ title, description }: { title: string; description: string }) { return <div className="admin-card admin-module-placeholder"><div className="admin-module-icon"><LockKeyhole size={27}/></div><h2>{title}</h2><p>{description}</p><div className="admin-module-note"><CircleHelp size={16}/> برای فعال‌سازی این بخش باید API متناظر در بک‌اند موجود باشد؛ فرانت‌اند به‌تنهایی نمی‌تواند عملیات واقعی انجام دهد.</div></div>; }
+function applyPreferences(prefs: Preferences) {
+  const root = document.documentElement;
+  root.dataset.pcfAdminTheme = prefs.theme;
+  root.dataset.pcfAdminFont = prefs.font_scale;
+  root.dataset.pcfAdminDensity = prefs.density;
+  root.dataset.pcfAdminSidebar = prefs.sidebar;
+  root.style.setProperty("--pcf-admin-accent", prefs.accent);
+}

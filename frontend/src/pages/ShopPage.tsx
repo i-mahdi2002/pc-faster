@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { SlidersHorizontal, X, ChevronLeft, ChevronDown, Heart, GitCompareArrows, ShoppingCart, PackageCheck, Search, ArrowUpDown, RotateCcw } from "lucide-react";
+import { SlidersHorizontal, X, ChevronLeft, ChevronDown, PackageCheck, Search, ArrowUpDown, RotateCcw } from "lucide-react";
 import { dataProvider } from "@/data";
 import { useRoute, Link } from "@/lib/router";
-import { Container, Img } from "@/components/ui/primitives";
-import { faNum, finalPrice, availabilityLabel } from "@/lib/format";
-import { useStore } from "@/lib/store";
+import { Container } from "@/components/ui/primitives";
+import { ProductCard } from "@/components/ui/ProductCard";
+import { PriceRangeFilter } from "@/components/ui/PriceRangeFilter";
+import { faNum, finalPrice } from "@/lib/format";
 import { cn } from "@/utils/cn";
 
 const sorts = [
@@ -12,44 +13,8 @@ const sorts = [
   { id: "cheap", label: "ارزان‌ترین" }, { id: "expensive", label: "گران‌ترین" }, { id: "discount", label: "بیشترین تخفیف" },
 ];
 
-type Product = ReturnType<typeof dataProvider.getAllProducts>[number];
-
 const brandLabels: Record<string, string> = { ASUS: "ایسوس", MSI: "ام‌اس‌آی", GIGABYTE: "گیگابایت", ZOTAC: "زوتک", PALIT: "پالیت", EVGA: "ای‌وی‌جی‌ای", AMD: "ای‌ام‌دی", INTEL: "اینتل", XPG: "ایکس‌پی‌جی", SEAGATE: "سیگیت", "PC FASTER": "پی‌سی فستر", DeepCool: "دیپ‌کول", SAMSUNG: "سامسونگ", DELL: "دل", LG: "ال‌جی", ACER: "ایسر", RAZER: "ریزر", LOGITECH: "لاجیتک", CORSAIR: "کورسیر", ASTRO: "استرو", TONOR: "تونور", MAONO: "مائونو", HYTE: "هایت" };
 const brandLabel = (brand: string) => brandLabels[brand] ?? brand;
-
-function CatalogCard({ product: p }: { product: Product }) {
-  const { wishlist, compare, toggleWishlist, toggleCompare, addToCart } = useStore();
-  const price = finalPrice(p), out = p.availability === "out-of-stock";
-  return (
-    <article className="catalog-card group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e5e5e9] bg-white p-3 shadow-[0_3px_14px_rgba(20,20,30,.035)] transition-all hover:-translate-y-0.5 hover:border-[#d7d9e0] hover:shadow-[0_12px_28px_rgba(20,20,30,.10)] sm:p-4">
-      <div className="absolute right-3 top-3 z-[2] flex flex-col gap-2">
-        <button aria-label="افزودن به علاقه‌مندی‌ها" aria-pressed={wishlist.includes(p.id)} onClick={() => toggleWishlist(p.id)} className={cn("grid h-8 w-8 place-items-center rounded-full border border-[#ededf0] bg-white text-muted transition hover:text-rose-500", wishlist.includes(p.id) && "text-rose-500")}><Heart size={16} fill={wishlist.includes(p.id) ? "currentColor" : "none"}/></button>
-        <button aria-label="مقایسه محصول" aria-pressed={compare.includes(p.id)} onClick={() => toggleCompare(p.id)} className={cn("grid h-8 w-8 place-items-center rounded-full border border-[#ededf0] bg-white text-muted transition hover:text-blue-600", compare.includes(p.id) && "text-blue-600")}><GitCompareArrows size={15}/></button>
-      </div>
-      {!!p.discountPercent && <span className="absolute left-3 top-3 z-[2] rounded-md bg-[#ef4056] px-2 py-1 text-[10px] font-black text-white">{faNum(p.discountPercent)}٪</span>}
-      {p.tags.includes("featured") && <span className="mb-2 inline-flex w-fit items-center rounded-full border border-[#f1d5a7] bg-[#fff8e9] px-2.5 py-1 text-[10px] font-extrabold text-[#9a6100]">پیشنهاد ویژه</span>}
-      <Link to={`/product/${p.id}`} className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#f7f7fa] p-3">
-        <Img src={p.image} alt={p.name} className={cn("h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.035]", out && "opacity-45 grayscale")}/>
-      </Link>
-      <div className="mt-3 flex flex-1 flex-col text-right">
-        <div className="mb-1 flex items-center justify-between gap-2 text-[10px] text-muted"><span dir="ltr" className="font-bold">{p.brand}</span><span className="truncate" dir="ltr">{p.model}</span></div>
-        <Link to={`/product/${p.id}`} className="line-clamp-2 min-h-[2.7rem] text-[12px] font-bold leading-6 text-black hover:text-[#2877d5]">{p.name}</Link>
-        <div className="mt-2 flex min-h-5 items-center justify-between gap-1 text-[10px]">
-          <span className={cn("font-semibold", out ? "text-rose-600" : p.availability === "low-stock" ? "text-amber-600" : "text-emerald-700")}>{availabilityLabel[p.availability]}</span>
-          {p.tags.includes("bestseller") && <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-amber-600">پرفروش</span>}
-        </div>
-        <div className="mt-auto pt-3">
-          <div className="flex h-4 items-center justify-between text-[10px] text-muted">{p.discountPercent ? <span className="line-through">{faNum(p.price)} تومان</span> : <span/>}<span>مشخصات و جزئیات</span></div>
-          <div className="mt-1 flex items-baseline justify-end gap-1"><b className="text-[15px] font-black text-text">{out ? "ناموجود" : faNum(price)}</b>{!out && <span className="text-[10px] text-muted">تومان</span>}</div>
-        </div>
-        <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
-          <button disabled={out} onClick={() => addToCart(p.id)} className="commerce-cta flex h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-[11px] font-extrabold text-white transition disabled:cursor-not-allowed disabled:opacity-40"><ShoppingCart size={14}/>{out ? "ناموجود" : "افزودن به سبد"}</button>
-          <Link to={`/product/${p.id}`} className="flex h-9 items-center justify-center rounded-lg border border-line px-2 text-[10px] font-bold text-text transition hover:border-[#ef4056] hover:text-[#d9364b]">مشاهده</Link>
-        </div>
-      </div>
-    </article>
-  );
-}
 
 export function ShopPage() {
   const { query, path } = useRoute();
@@ -81,7 +46,7 @@ export function ShopPage() {
     <Section id="category" title="دسته‌بندی کالا"><ul className="max-h-52 space-y-2 overflow-auto">{cats.filter(c => !groupQ || (groups as any)[groupQ]?.includes(c.id)).map(c => <li key={c.id}><Link to={`/category/${c.slug}`} className={cn("block text-xs text-[#555] transition hover:text-[#d9364b]", catQ === c.id && "font-black text-[#d9364b]")}>{c.title}</Link></li>)}</ul></Section>
     {allBrands.length > 0 && <Section id="brand" title="برند"><div className="relative mb-3"><Search size={15} className="absolute right-3 top-3 text-[#92929b]"/><input value={filterSearch} onChange={e=>setFilterSearch(e.target.value)} placeholder="جستجو برند ..." className="h-11 w-full rounded-xl border border-[#dedee4] bg-white pr-9 pl-9 text-xs text-black outline-none transition focus:border-[#2877d5] focus:ring-2 focus:ring-[#2877d5]/10"/>{filterSearch&&<button aria-label="پاک کردن جستجو" onClick={()=>setFilterSearch("")} className="absolute left-3 top-3 text-[#777]"><X size={15}/></button>}</div><div className="max-h-56 space-y-0 overflow-auto pr-1">{allBrands.filter(b=>b.toLowerCase().includes(filterSearch.toLowerCase())).map(b => <label key={b} className="brand-filter-row flex min-h-11 cursor-pointer items-center justify-between gap-3 border-b border-[#f0f0f2] px-2 text-xs transition hover:bg-[#f8faff]"><span className="flex items-center gap-3"><input type="checkbox" className="pcf-check" checked={brands.includes(b)} onChange={() => setBrands(x => x.includes(b) ? x.filter(y=>y!==b) : [...x,b])}/><b className="text-[13px] font-extrabold text-black">{brandLabel(b)}</b></span><span dir="ltr" className="text-[11px] text-[#777]">{b}</span></label>)}</div></Section>}
     {facets.map(f => <Section key={f.label} id={`facet-${f.label}`} title={f.label}><div className="max-h-44 space-y-2 overflow-auto">{f.options.map(value=>{const key=`${f.label}: ${value}`; return <label key={key} className="flex cursor-pointer items-start gap-2 text-[11px]"><input type="checkbox" className="pcf-check mt-0.5" checked={specFilters.includes(key)} onChange={()=>setSpecFilters(x=>x.includes(key)?x.filter(v=>v!==key):[...x,key])}/><span>{value}</span></label>})}</div></Section>)}
-    <Section id="price" title="محدوده قیمت"><div className="grid grid-cols-2 gap-3"><label className="block text-[11px] text-[#777]">از <span className="mt-1 flex items-center gap-1 rounded-lg border border-[#e4e4e8] px-2"><input aria-label="حداقل قیمت" type="number" min="0" max={priceLimit} value={minPrice||""} placeholder="۰" onChange={e=>setMinPrice(Math.max(0,Math.min(Number(e.target.value)||0,priceLimit)))} className="h-9 w-full min-w-0 border-0 bg-transparent p-0 text-left text-xs font-bold text-black outline-none"/><small>تومان</small></span></label><label className="block text-[11px] text-[#777]">تا <span className="mt-1 flex items-center gap-1 rounded-lg border border-[#e4e4e8] px-2"><input aria-label="حداکثر قیمت" type="number" min={minPrice} max={maxAvailablePrice} value={priceLimit} onChange={e=>setMaxPrice(Math.max(minPrice,Math.min(Number(e.target.value)||0,maxAvailablePrice)))} className="h-9 w-full min-w-0 border-0 bg-transparent p-0 text-left text-xs font-extrabold text-black outline-none"/><small>تومان</small></span></label></div><div className="price-range-wrap mt-5"><div className="price-range-track"/><div className="price-range-fill" style={{right:`${maxAvailablePrice?priceFloor/maxAvailablePrice*100:0}%`,left:`${maxAvailablePrice?100-priceLimit/maxAvailablePrice*100:0}%`}}/><input aria-label="حداقل قیمت" type="range" min="0" max={maxAvailablePrice} step={Math.max(1,Math.round(maxAvailablePrice/300))} value={priceFloor} onChange={e=>setMinPrice(Math.min(+e.target.value,priceLimit))}/><input aria-label="حداکثر قیمت" type="range" min="0" max={maxAvailablePrice} step={Math.max(1,Math.round(maxAvailablePrice/300))} value={priceLimit} onChange={e=>setMaxPrice(Math.max(+e.target.value,priceFloor))}/></div><div className="mt-3 flex justify-between text-[10px] text-[#777]"><span>ارزان‌ترین</span><span>گران‌ترین</span></div></Section>
+    <Section id="price" title="محدوده قیمت"><PriceRangeFilter min={priceFloor} max={priceLimit} ceiling={maxAvailablePrice} onMinChange={setMinPrice} onMaxChange={setMaxPrice}/></Section>
     <Section id="availability" title="وضعیت و تخفیف"><div className="space-y-3"><label className="flex cursor-pointer items-center justify-between gap-3 text-xs"><span>فقط کالاهای موجود</span><input type="checkbox" className="pcf-check" checked={onlyStock} onChange={e=>setOnlyStock(e.target.checked)}/></label><label className="flex cursor-pointer items-center justify-between gap-3 text-xs"><span>فقط کالاهای تخفیف‌دار</span><input type="checkbox" className="pcf-check" checked={onlyDiscount} onChange={e=>setOnlyDiscount(e.target.checked)}/></label></div></Section>
   </div>;
 
@@ -95,7 +60,7 @@ export function ShopPage() {
         <main className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5e5e9] bg-white px-3 py-3"><div className="flex flex-wrap items-center gap-2 text-[11px] text-[#777]"><ArrowUpDown size={15}/><b className="text-[#333]">مرتب‌سازی:</b>{sorts.map(s=><button key={s.id} onClick={()=>setSort(s.id)} className={cn("rounded-lg px-2.5 py-1.5 transition",sort===s.id?"bg-[#fff0f1] font-extrabold text-[#d9364b]":"hover:bg-[#f5f5f7] hover:text-[#333]")}>{s.label}</button>)}</div><span className="text-[10px] text-[#888]">{faNum(list.length)} از {faNum(base.length)} کالا</span></div>
           {activeCount>0 && <div className="mb-3 flex flex-wrap items-center gap-2 text-[10px]"><span className="font-bold text-[#666]">فیلترهای فعال:</span>{brands.map(b=><button key={b} onClick={()=>setBrands(x=>x.filter(v=>v!==b))} className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[#555] ring-1 ring-[#e5e5e9]">{b}<X size={11}/></button>)}{specFilters.map(f=><button key={f} onClick={()=>setSpecFilters(x=>x.filter(v=>v!==f))} className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[#555] ring-1 ring-[#e5e5e9]">{f}<X size={11}/></button>)}{onlyStock&&<button onClick={()=>setOnlyStock(false)} className="rounded-full bg-white px-2.5 py-1 ring-1 ring-[#e5e5e9]">فقط موجود <X size={11}/></button>}{onlyDiscount&&<button onClick={()=>setOnlyDiscount(false)} className="rounded-full bg-white px-2.5 py-1 ring-1 ring-[#e5e5e9]">تخفیف‌دار <X size={11}/></button>}<button onClick={reset} className="flex items-center gap-1 font-bold text-[#ef4056]"><RotateCcw size={11}/> پاک‌کردن همه</button></div>}
-          {list.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4">{list.map(p=><CatalogCard key={p.id} product={p}/>)}</div> : <div className="rounded-xl border border-[#eee] bg-white py-20 text-center"><PackageCheck className="mx-auto mb-3 text-[#aaa]" size={32}/><p className="font-bold">محصولی با این فیلترها پیدا نشد.</p><p className="mt-2 text-xs text-[#888]">فیلترها را کمی محدودتر کنید یا همه را پاک کنید.</p><button onClick={reset} className="mt-4 rounded-lg bg-[#ef4056] px-4 py-2 text-xs font-bold text-white">حذف فیلترها</button></div>}
+          {list.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4">{list.map(p=><ProductCard key={p.id} product={p}/>)}</div> : <div className="rounded-xl border border-[#eee] bg-white py-20 text-center"><PackageCheck className="mx-auto mb-3 text-[#aaa]" size={32}/><p className="font-bold">محصولی با این فیلترها پیدا نشد.</p><p className="mt-2 text-xs text-[#888]">فیلترها را کمی محدودتر کنید یا همه را پاک کنید.</p><button onClick={reset} className="mt-4 rounded-lg bg-[#ef4056] px-4 py-2 text-xs font-bold text-white">حذف فیلترها</button></div>}
         </main>
       </div>
     </Container>

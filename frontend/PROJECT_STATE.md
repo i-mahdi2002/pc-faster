@@ -240,3 +240,41 @@
 - `frontend/docs/API_INTEGRATION.md` نقشه API، مدل‌های بررسی‌شده و محدودیت‌های قابل اثبات را مستند می‌کند.
 - هیچ فایلی خارج از `frontend/` تغییر نکرده است. هیچ migration، seeder یا دستور دیتابیسی اجرا نشده است.
 - اعتبارسنجی محیطی: `npm install --no-audit --no-fund` و `npm ci --prefer-offline` در محیط حاضر تا timeout ادامه یافتند و وابستگی‌های اجرایی کامل نشدند. در نتیجه `npm run build` با `vite: not found` متوقف شد و `tsc --noEmit` به دلیل نبود `@types/node` قابل اجرا نبود. Build موفق یا تست مرورگر ادعا نمی‌شود.
+
+## جایگزینی پنل مدیریت بر اساس Admin Foundation — ۱۴۰۵/۰۹/۲۴
+
+### مرجع و دامنه
+- فایل `PC-Faster-Admin-Foundation.zip` و فایل‌های Markdown همراه آن بررسی شد. از جهت بصری آن (بوم روشن آرام، کارت سفید، تأکید بنفش، ناوبری راست‌چین، جدول/کارت و واکنش‌گرایی) استفاده شد.
+- پیاده‌سازی داشبورد نمونه با پنل متصل به APIهای موجود جایگزین شد. آمار فروش، سفارش، موجودی و مشتری ساختگی حذف شدند.
+- پنل همچنان مستقل از Header/Footer فروشگاه و روی مسیر `#/admin` است.
+
+### تغییرات فرانت‌اند
+- `src/admin/AdminPage.tsx`: بازنویسی ساختاری برای نشست Sanctum، نمایش نقش‌های واقعی Seeder، dashboard مبتنی بر داده واقعی کاتالوگ، محصولات، دسته‌بندی‌ها، تنظیمات شخصی/سراسری، وضعیت خطا/بارگذاری/خالی و ماژول‌های فاقد API.
+- `src/admin/admin.css`: جایگزینی پایه استایل با stylesheet مرجع Admin Foundation و افزودن فرم‌ها، وضعیت‌ها، واکنش‌گرایی، modal، theme preferences و استایل احراز هویت.
+- `src/lib/api/client.ts`: مدیریت CSRF با همگام‌سازی درخواست کوکی، retry یک‌باره 419، خطای typed، قرارداد دقیق‌تر Category/Product و endpointهای preference.
+- `docs/ADMIN_PANEL.md`: مستند معماری، مرز API، امنیت، ماژول‌های متصل/غیرفعال و تست پذیرش.
+- `docs/API_INTEGRATION.md`: به‌روزرسانی نقشه endpointها و محدودیت‌ها.
+
+### ماژول‌های متصل
+- ورود/نشست/خروج مدیر.
+- فهرست، جستجوی سروری، صفحه‌بندی، ایجاد، ویرایش و بایگانی محصولات.
+- دریافت درخت دسته‌بندی، جستجو، ایجاد، ویرایش و حذف دسته‌بندی.
+- تنظیمات شخصی مدیر و پیش‌فرض سراسری (endpoint سراسری فقط برای نقش مجاز سرور).
+
+### محدودیت‌های باقی‌مانده
+- سفارش، انبار، مشتری، برند، تصویر/variant محصول، دیدگاه، تخفیف، CMS، گزارش و مدیریت مدیر/نقش API ندارند؛ UI آن‌ها صریحاً غیرفعال است.
+- نقش‌ها در پاسخ `/auth/me` شامل permissions نیستند؛ نقش‌های Seeder فقط برای نمایش UI استفاده می‌شوند و authorization نهایی در Laravel middleware است.
+- API عمومی محصولات و دسته‌بندی‌ها نیز وجود ندارد؛ فروشگاه عمومی همچنان به داده‌های نمونه قبلی وابسته است.
+
+### اعتبارسنجی
+- `npm ci --no-audit --no-fund` به‌دلیل timeout محیط اجرا کامل نشد؛ Vite و TypeScript محلی در `node_modules/.bin` در دسترس قرار نگرفتند.
+- `npm run build` و `npx tsc --noEmit` در این محیط قابل اجرا/تأیید نیستند. تست مرورگر و API زنده نیز نیازمند اجرای بک‌اند و حساب مدیر واقعی است.
+- فایل‌های `backend/` و `backend-source/` در این اصلاح تغییر نکردند.
+
+## UI/UX revision (2026-12-15)
+- Product cards now use one shared white-card component across homepage, catalog, curated pages, and related-product carousels. Add-to-cart text collapses to a centered icon using the card's actual container width.
+- Discount percentage badges use the shared coral `#ef4056` token. Featured-product labels are placed in the card content area rather than over the product image.
+- Shop and curated (including gaming PC) pages share the same dual-thumb price-range control.
+- Product color/model and warranty choices are in the direct PC FASTER purchase box; multi-seller presentation was removed.
+- Customer account/authentication remains explicitly unavailable as a separate customer feature: the API has generic Sanctum login/me/logout used by the admin UI, but no separate customer auth contract/guard or customer profile/address/order routes. Customer screens do not reuse that shared session or simulate address storage.
+- See `docs/UI_UX_AUDIT.md` for exact API findings and validation limitations.

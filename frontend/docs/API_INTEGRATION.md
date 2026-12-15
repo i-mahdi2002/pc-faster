@@ -1,33 +1,56 @@
-# PC FASTER — API integration map
+# PC FASTER — نقشه اتصال API
 
-The frontend was reviewed against the existing Laravel `routes/api.php`, API contract, controllers, models, and migration. The backend was not edited.
+این نقشه بر اساس `backend/routes/api.php`، Controllerها، Modelها، Seeder و مستندات `backend-source/docs/API_CONTRACT.md` تهیه شده است. در این اصلاح فقط `frontend/` تغییر کرده؛ فایل‌های `backend/` و `backend-source/` نباید تغییر کنند.
 
-## Available endpoints used by the frontend
+## Endpointهای موجود و استفاده‌شده
 
-| Frontend feature | Laravel endpoint | Status |
-|---|---|---|
-| Sanctum CSRF cookie | `GET /sanctum/csrf-cookie` | Used before unsafe requests |
-| Existing-account sign in | `POST /api/v1/auth/login` | Connected; API validates email/password |
-| Current session | `GET /api/v1/auth/me` | Connected; used to restore session |
-| Sign out | `POST /api/v1/auth/logout` | Connected |
-| Admin category list/create/update/delete | `/api/v1/admin/categories` | Connected; server permission middleware remains authoritative |
-| Admin product list/create/update/archive | `/api/v1/admin/products` | Connected; list supports `q`, `per_page`, and pagination |
-| Personal admin preferences | `GET /api/v1/admin/preferences`, `PUT /api/v1/admin/preferences/personal` | Connected |
+| قابلیت | Endpoint | روش | وضعیت |
+|---|---|---:|---|
+| کوکی CSRF | `/sanctum/csrf-cookie` | GET | پیش از درخواست نوشتنی |
+| ورود مدیر | `/api/v1/auth/login` | POST | متصل؛ ورودی email/password |
+| نشست جاری | `/api/v1/auth/me` | GET | متصل؛ پاسخ شامل user و roles |
+| خروج | `/api/v1/auth/logout` | POST | متصل |
+| فهرست دسته‌ها | `/api/v1/admin/categories` | GET | درخت ریشه‌ها و children |
+| ایجاد دسته | `/api/v1/admin/categories` | POST | متصل |
+| ویرایش دسته | `/api/v1/admin/categories/{id}` | PUT | متصل |
+| حذف دسته | `/api/v1/admin/categories/{id}` | DELETE | متصل؛ حذف دارای فرزند/محصول رد می‌شود |
+| فهرست محصولات | `/api/v1/admin/products?q=&per_page=&page=` | GET | متصل؛ جستجو و صفحه‌بندی Laravel |
+| ایجاد محصول | `/api/v1/admin/products` | POST | متصل |
+| ویرایش محصول | `/api/v1/admin/products/{id}` | PUT | متصل |
+| بایگانی محصول | `/api/v1/admin/products/{id}` | DELETE | متصل؛ status به archived تغییر می‌کند |
+| تنظیمات پنل | `/api/v1/admin/preferences` | GET | متصل؛ global و personal |
+| تنظیمات شخصی | `/api/v1/admin/preferences/personal` | PUT | متصل |
+| تنظیمات سراسری | `/api/v1/admin/preferences/global` | PUT | متصل؛ نیازمند `settings.manage_global` |
 
-## Existing data model understood
+تمام مسیرهای `/admin/*` به نشست Sanctum و permission middleware نیاز دارند. نقش‌ها و مجوزهای تعریف‌شده در Seeder فعلی شامل `super-admin`، `catalog-manager`، `order-manager` و مجوزهای محصولات، دسته‌بندی، سفارش، انبار، مشتری، دیدگاه، تخفیف، محتوا، گزارش، مدیران و تنظیمات هستند. پاسخ `/auth/me` فقط رابطه roles را بارگذاری می‌کند، نه permissions؛ فرانت‌اند مجوزهای واقعی را جعل نمی‌کند و خطای 403 سرور را نمایش می‌دهد.
 
-- `User` belongs to many `Role` records; roles belong to many `Permission` records. The API login response loads roles, but does not serialize role permissions. The frontend therefore does not invent a permission matrix; Laravel's `permission:*` middleware is the final authority and returns authorization errors.
-- `Category` is hierarchical through `parent_id` and `children`.
-- `Product` references category and optional brand; includes slug, SKU, model, descriptions, integer Toman prices, status, and featured flag. Images and variants are separate relations.
-- Inventory, orders, payments, reviews, coupons, attributes, and store settings tables exist in the migration, but no corresponding public/admin routes for the relevant customer workflows are registered in the current `routes/api.php`.
+## قابلیت‌های پنل متصل‌شده در این نسخه
 
-## Features intentionally not represented as real server operations
+- ورود مدیر، بازیابی نشست، خروج و کنترل نقش‌های واقعی تعریف‌شده در Seeder.
+- مدیریت کامل محصولات بر اساس فیلدهای اعتبارسنجی‌شده Controller: فهرست، جستجوی سروری، صفحه‌بندی، ایجاد، ویرایش و بایگانی.
+- مدیریت کامل دسته‌بندی: نمایش درخت، جستجو، ایجاد، ویرایش و حذف.
+- مرکز تنظیمات شخصی و تنظیمات سراسری مدیر کل مطابق قرارداد Controller.
+- داشبورد کاتالوگ با تعداد محصولات و دسته‌ها و وضعیت واقعی endpointها؛ بدون ارقام فروش ساختگی.
 
-- Public product/category listing and product detail endpoints are absent. The storefront catalog still uses the repository's bundled seed/demo data and is clearly labelled as illustrative; it is not presented as live inventory.
-- Customer registration, password reset, customer profile/address APIs, customer order history, notification APIs, wishlist sync, and cart sync are absent.
-- Order creation, order status/fulfillment, shipping quote, coupon validation, and payment gateway APIs are absent. Checkout submission is disabled to prevent a false order confirmation.
-- Admin order, inventory, customer, brand, review, discount/coupon, content, reporting, role/permission management, and store configuration endpoints are not registered. No mock dashboard numbers or fake CRUD actions are shown for these modules.
+## محدودیت‌های API فعلی
 
-## Environment
+وجود جدول یا Model در دیتابیس به‌تنهایی به معنای وجود API نیست. در `routes/api.php` فعلی برای این موارد مسیر ثبت نشده است:
 
-`VITE_API_BASE_URL` defaults to `/api/v1`. For a cross-origin Laravel deployment, configure `VITE_API_BASE_URL` and `VITE_SANCTUM_CSRF_URL` to the actual API and Sanctum CSRF endpoints. Laravel's existing CORS, stateful-domain, session-cookie, and cookie-domain settings must already permit the frontend origin; this project intentionally does not alter backend configuration.
+- سفارش‌ها، جزئیات سفارش، تغییر وضعیت و پیگیری
+- انبار، موجودی، گردش کالا و هشدار کمبود موجودی
+- فهرست/مدیریت مشتریان و پروفایل مشتری
+- فهرست/مدیریت برندها
+- آپلود تصویر محصول، مدیریت تصاویر و variantها
+- دیدگاه‌ها و پرسش‌ها
+- تخفیف و اعتبارسنجی کد تخفیف
+- محتوا، بنر و صفحات CMS
+- گزارش فروش و تحلیل مالی
+- مدیریت مدیران، نقش‌ها و مجوزها از طریق API
+- تنظیمات عمومی فروشگاه
+- API عمومی فروشگاه برای فهرست/جزئیات محصول و دسته‌بندی
+
+بنابراین این بخش‌ها در پنل فقط به‌صورت ماژول غیرفعال همراه با توضیح محدودیت نمایش داده می‌شوند؛ عملیات CRUD یا اعداد نمایشی برای آن‌ها ساخته نشده است.
+
+## پیکربندی محیط
+
+`VITE_API_BASE_URL` به‌صورت پیش‌فرض `/api/v1` است. برای origin جداگانه، `VITE_SANCTUM_CSRF_URL` نیز باید به endpoint CSRF همان سرور اشاره کند. سازگاری CORS، `SANCTUM_STATEFUL_DOMAINS`، domain/SameSite کوکی و HTTPS در محیط مقصد باید در تنظیمات بک‌اند موجود برقرار باشد؛ هیچ‌یک از این تنظیمات در این پروژه تغییر داده نمی‌شود.
